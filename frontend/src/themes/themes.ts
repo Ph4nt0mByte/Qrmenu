@@ -1,0 +1,122 @@
+import type { ReactNode } from 'react';
+import type { Category, GroupedCategory, Lang, MenuItem, Restaurant, ThemeId } from '../types';
+
+export interface MenuThemeProps {
+  restaurant: Restaurant;
+  lang: Lang;
+  accent: string;
+  table?: string | null;
+  toolbar: ReactNode;
+  filtered: GroupedCategory[];
+  onSelectItem: (item: MenuItem) => void;
+}
+
+export interface ThemeDefinition {
+  id: ThemeId;
+  name: string;
+  description: string;
+  accent: string;
+  swatches: string[];
+  previewBg: string;
+  previewFg: string;
+}
+
+export const THEMES: ThemeDefinition[] = [
+  {
+    id: 'midnight-dark',
+    name: 'Midnight Dark',
+    description: 'Moody charcoal canvas with glowing accent details.',
+    accent: '#F59E0B',
+    swatches: ['#F59E0B', '#0F172A', '#1F2937', '#E5E7EB'],
+    previewBg: '#0f0f10',
+    previewFg: '#f8fafc',
+  },
+  {
+    id: 'clean-minimal',
+    name: 'Clean Minimal',
+    description: 'Bright, airy and typography-first with quiet lines.',
+    accent: '#111827',
+    swatches: ['#111827', '#FFFFFF', '#E5E7EB', '#6B7280'],
+    previewBg: '#ffffff',
+    previewFg: '#111827',
+  },
+  {
+    id: 'photo-grid',
+    name: 'Photo Grid',
+    description: 'Appetite-driven two-column image cards.',
+    accent: '#F97316',
+    swatches: ['#F97316', '#111827', '#FED7AA', '#F9FAFB'],
+    previewBg: '#111827',
+    previewFg: '#f9fafb',
+  },
+  {
+    id: 'classic-editorial',
+    name: 'Classic Editorial',
+    description: 'Elegant serif typography on warm paper tones.',
+    accent: '#8B5E34',
+    swatches: ['#8B5E34', '#FAF6EF', '#3F3A34', '#D6C7B0'],
+    previewBg: '#faf6ef',
+    previewFg: '#3f3a34',
+  },
+  {
+    id: 'vibrant-local',
+    name: 'Vibrant Local',
+    description: 'Bold gradients, rounded cards and playful energy.',
+    accent: '#16A34A',
+    swatches: ['#16A34A', '#F43F5E', '#FACC15', '#0EA5E9'],
+    previewBg: '#fff7ed',
+    previewFg: '#1c1917',
+  },
+];
+
+export function getTheme(id: string | null | undefined): ThemeDefinition {
+  return THEMES.find((theme) => theme.id === id) ?? THEMES[0];
+}
+
+export function categoryName(category: Category, lang: Lang): string {
+  if (lang === 'am') return category.name_am || category.name_en;
+  if (lang === 'om') return category.name_om || category.name_en;
+  return category.name_en;
+}
+
+export function itemName(item: MenuItem, lang: Lang): string {
+  if (lang === 'am') return item.name_am || item.name_en;
+  if (lang === 'om') return item.name_om || item.name_en;
+  return item.name_en;
+}
+
+export function itemDescription(item: MenuItem, lang: Lang): string {
+  if (lang === 'am') return item.description_am || item.description_en || '';
+  if (lang === 'om') return item.description_om || item.description_en || '';
+  return item.description_en || '';
+}
+
+export function formatPrice(price: string | number, currency = 'ETB'): string {
+  const value = typeof price === 'number' ? price : Number.parseFloat(price);
+  const safe = Number.isFinite(value) ? value : 0;
+  return `${currency} ${safe.toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+}
+
+export function withAlpha(hex: string, alpha: number): string {
+  const clean = hex.replace('#', '');
+  const full =
+    clean.length === 3
+      ? clean
+          .split('')
+          .map((c) => c + c)
+          .join('')
+      : clean;
+  const r = Number.parseInt(full.slice(0, 2), 16) || 0;
+  const g = Number.parseInt(full.slice(2, 4), 16) || 0;
+  const b = Number.parseInt(full.slice(4, 6), 16) || 0;
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+export const LANGUAGES: { id: Lang; label: string }[] = [
+  { id: 'en', label: 'English' },
+  { id: 'am', label: 'አማርኛ' },
+  { id: 'om', label: 'Afaan Oromoo' },
+];
