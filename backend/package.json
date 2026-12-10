@@ -10,7 +10,8 @@
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
     "migrate": "tsx src/migrations/run.ts",
-    "seed": "tsx src/migrations/seed.ts"
+    "seed": "tsx src/migrations/seed.ts",
+    "import-delivery": "tsx src/migrations/importFromDelivery.ts"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
