@@ -162,3 +162,38 @@ export async function deleteItemFromDelivery(
     console.warn('[qr-menu] Failed to delete item from delivery DB:', err);
   }
 }
+
+export async function queueDeliverySync(params: {
+  restaurantId: string;
+  itemId: string;
+  action: 'UPSERT' | 'DELETE';
+  itemName: string;
+  price?: string | number | null;
+  deliveryItemId?: string | null;
+}): Promise<void> {
+  const r = await query<{ delivery_platform_id: string | null }>(
+    'SELECT delivery_platform_id FROM qr_restaurants WHERE id = $1',
+    [params.restaurantId],
+  );
+  if (!r.rows[0]?.delivery_platform_id) return;
+
+  await query(
+    `DELETE FROM qr_delivery_sync_queue
+     WHERE restaurant_id = $1 AND item_id = $2 AND status = 'PENDING'`,
+    [params.restaurantId, params.itemId],
+  );
+
+  await query(
+    `INSERT INTO qr_delivery_sync_queue
+      (restaurant_id, item_id, delivery_item_id, action, item_name, price)
+     VALUES ($1, $2, $3, $4, $5, $6)`,
+    [
+      params.restaurantId,
+      params.itemId,
+      params.deliveryItemId ?? null,
+      params.action,
+      params.itemName,
+      params.price ?? null,
+    ],
+  );
+}

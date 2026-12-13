@@ -11,6 +11,7 @@ import {
   UtensilsCrossed,
 } from 'lucide-react';
 import { api } from '../api/client';
+import DeliverySyncQueue from '../components/admin/DeliverySyncQueue';
 import RegisterRestaurantModal from '../components/admin/RegisterRestaurantModal';
 import RestaurantTable from '../components/admin/RestaurantTable';
 import { useAuth } from '../context/AuthContext';
@@ -27,6 +28,8 @@ export default function AdminPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Restaurant | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [tab, setTab] = useState<'restaurants' | 'sync'>('restaurants');
+  const [pendingSyncCount, setPendingSyncCount] = useState<number>(0);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -43,6 +46,10 @@ export default function AdminPage() {
 
   useEffect(() => {
     load();
+    api.admin
+      .listSyncQueue('PENDING')
+      .then((res) => setPendingSyncCount(res.items.length))
+      .catch(() => {});
   }, [load]);
 
   useEffect(() => {
@@ -201,7 +208,43 @@ export default function AdminPage() {
           </div>
         ) : null}
 
-        <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="mt-5 flex items-center gap-2 border-b border-slate-200 pb-2">
+          <button
+            type="button"
+            onClick={() => setTab('restaurants')}
+            className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
+              tab === 'restaurants'
+                ? 'bg-slate-900 text-white'
+                : 'text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            Restaurants ({restaurants.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('sync')}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
+              tab === 'sync'
+                ? 'bg-slate-900 text-white'
+                : 'text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            Delivery Sync
+            {pendingSyncCount > 0 ? (
+              <span className="rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold text-black">
+                {pendingSyncCount}
+              </span>
+            ) : null}
+          </button>
+        </div>
+
+        {tab === 'sync' ? (
+          <div className="mt-4">
+            <DeliverySyncQueue onCountChange={setPendingSyncCount} />
+          </div>
+        ) : (
+          <>
+            <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="flex flex-1 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2">
             <Search size={15} className="text-slate-400" />
             <input
@@ -265,6 +308,8 @@ export default function AdminPage() {
             />
           )}
         </div>
+          </>
+        )}
       </main>
 
       <RegisterRestaurantModal

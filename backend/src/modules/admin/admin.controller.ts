@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { query, withTransaction } from '../../config/db';
 import { processAndSaveImage } from '../../config/upload';
 import { ApiError } from '../../middleware/errorHandler';
+import { deleteItemFromDelivery, syncItemToDelivery } from '../sync/deliveryDbSync';
 
 interface RestaurantRow {
   id: string;
@@ -333,4 +334,59 @@ export async function uploadAdminLogo(req: Request, res: Response): Promise<void
   }
   const url = await processAndSaveImage(req.file.buffer, 'logos');
   res.status(201).json({ url });
+}
+
+export async function listSyncQueue(req: Request, res: Response): Promise<void> {
+  const status = String(req.query.status ?? 'PENDING').toUpperCase();
+  const result = await query(
+    `SELECT q.*, r.name AS restaurant_name, r.delivery_platform_id
+     FROM qr_delivery_sync_queue q
+     JOIN qr_restaurants r ON r.id = q.restaurant_id
+     WHERE ($1 = 'ALL' OR q.status = $1)
+     ORDER BY q.created_at DESC
+     LIMIT 100`,
+    [status],
+  );
+  res.json({ items: result.rows });
+}
+
+export async function approveSyncQueueItem(req: Request, res: Response): Promise<void> {
+  const { id } = req.params;
+  const resQ = await query<{
+    id: string;
+    restaurant_id: string;
+    item_id: string | null;
+    delivery_item_id: string | null;
+    action: 'UPSERT' | 'DELETE';
+    status: string;
+  }>('SELECT * FROM qr_delivery_sync_queue WHERE id = $1', [id]);
+
+  const entry = resQ.rows[0];
+  if (!entry) throw new ApiError(404, 'Sync queue entry not found');
+  if (entry.status !== 'PENDING') throw new ApiError(400, 'Entry already reviewed');
+
+  if (entry.action === 'UPSERT' && entry.item_id) {
+    await syncItemToDelivery(entry.restaurant_id, entry.item_id);
+  } else if (entry.action === 'DELETE') {
+    await deleteItemFromDelivery(entry.restaurant_id, entry.delivery_item_id);
+  }
+
+  await query(
+    `UPDATE qr_delivery_sync_queue SET status = 'APPROVED', reviewed_at = NOW() WHERE id = $1`,
+    [id],
+  );
+  res.json({ success: true });
+}
+
+export async function rejectSyncQueueItem(req: Request, res: Response): Promise<void> {
+  const { id } = req.params;
+  const result = await query(
+    `UPDATE qr_delivery_sync_queue
+     SET status = 'REJECTED', reviewed_at = NOW()
+     WHERE id = $1 AND status = 'PENDING'
+     RETURNING id`,
+    [id],
+  );
+  if (result.rowCount === 0) throw new ApiError(404, 'Pending sync queue entry not found');
+  res.json({ success: true });
 }

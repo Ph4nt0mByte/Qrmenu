@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { query, withTransaction } from '../../config/db';
 import { ApiError } from '../../middleware/errorHandler';
 import { processAndSaveImage } from '../../config/upload';
-import { deleteItemFromDelivery, syncItemToDelivery } from '../sync/deliveryDbSync';
+import { queueDeliverySync } from '../sync/deliveryDbSync';
 
 function restaurantIdOf(req: Request): string {
   const id = req.user?.restaurantId;
@@ -348,8 +348,14 @@ export async function createItem(req: Request, res: Response): Promise<void> {
       sortOrder,
     ],
   );
-  const created = result.rows[0] as { id: string };
-  await syncItemToDelivery(id, created.id);
+  const created = result.rows[0] as { id: string; name_en: string; price: string | number };
+  await queueDeliverySync({
+    restaurantId: id,
+    itemId: created.id,
+    action: 'UPSERT',
+    itemName: created.name_en,
+    price: created.price,
+  });
   res.status(201).json({ item: created });
 }
 
@@ -394,22 +400,44 @@ export async function updateItem(req: Request, res: Response): Promise<void> {
   if (result.rowCount === 0) {
     throw new ApiError(404, 'Item not found');
   }
-  const updated = result.rows[0] as { id: string };
-  await syncItemToDelivery(id, updated.id);
+  const updated = result.rows[0] as {
+    id: string;
+    name_en: string;
+    price: string | number;
+    delivery_platform_id: string | null;
+  };
+  await queueDeliverySync({
+    restaurantId: id,
+    itemId: updated.id,
+    action: 'UPSERT',
+    itemName: updated.name_en,
+    price: updated.price,
+    deliveryItemId: updated.delivery_platform_id,
+  });
   res.json({ item: updated });
 }
 
 export async function deleteItem(req: Request, res: Response): Promise<void> {
   const id = restaurantIdOf(req);
   const { itemId } = req.params;
-  const result = await query<{ id: string; delivery_platform_id: string | null }>(
-    'DELETE FROM qr_items WHERE id = $1 AND restaurant_id = $2 RETURNING id, delivery_platform_id',
+  const result = await query<{
+    id: string;
+    name_en: string;
+    delivery_platform_id: string | null;
+  }>(
+    'DELETE FROM qr_items WHERE id = $1 AND restaurant_id = $2 RETURNING id, name_en, delivery_platform_id',
     [itemId, id],
   );
   if (result.rowCount === 0) {
     throw new ApiError(404, 'Item not found');
   }
-  await deleteItemFromDelivery(id, result.rows[0].delivery_platform_id);
+  await queueDeliverySync({
+    restaurantId: id,
+    itemId: result.rows[0].id,
+    action: 'DELETE',
+    itemName: result.rows[0].name_en,
+    deliveryItemId: result.rows[0].delivery_platform_id,
+  });
   res.json({ success: true });
 }
 
