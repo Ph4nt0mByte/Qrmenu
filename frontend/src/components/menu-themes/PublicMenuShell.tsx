@@ -263,6 +263,14 @@ export default function PublicMenuShell({ data }: { data: PublicMenuResponse }) 
         onSelectItem={setSelectedItem}
       />
 
+      <footer
+        className={`pb-8 pt-2 text-center text-[11px] font-medium ${
+          isDark ? 'text-slate-500' : 'text-stone-500'
+        }`}
+      >
+        Powered by <span className="font-semibold">Cibet Delivery™</span>
+      </footer>
+
       {restaurant.delivery_url ? (
         <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center p-4 safe-bottom">
           <a

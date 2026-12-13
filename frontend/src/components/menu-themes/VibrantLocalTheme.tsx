@@ -10,64 +10,25 @@ import {
   type MenuThemeProps,
 } from '../../themes/themes';
 
-function Card({ item, lang, accent, onSelect }: { item: MenuItem; lang: MenuThemeProps['lang']; accent: string; onSelect: () => void }) {
+function Thumb({ item, accent }: { item: MenuItem; accent: string }) {
   const src = assetUrl(item.image_url);
+  if (!src) {
+    return (
+      <div
+        className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl text-xl font-black"
+        style={{ backgroundColor: withAlpha(accent, 0.12), color: accent }}
+      >
+        {itemName(item, 'en').charAt(0)}
+      </div>
+    );
+  }
   return (
-    <button
-      type="button"
-      onClick={onSelect}
-      className={`flex w-full items-center gap-3 rounded-[22px] bg-white p-3 text-left shadow-[0_6px_20px_rgba(0,0,0,0.06)] transition active:scale-[0.99] ${
-        item.is_available ? '' : 'opacity-55'
-      }`}
-    >
-      {src ? (
-        <img
-          src={src}
-          alt={item.name_en}
-          loading="lazy"
-          className="h-20 w-20 shrink-0 rounded-2xl object-cover"
-        />
-      ) : (
-        <div
-          className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl text-2xl font-black text-white"
-          style={{ background: `linear-gradient(135deg, ${accent}, ${withAlpha(accent, 0.5)})` }}
-        >
-          {itemName(item, 'en').charAt(0)}
-        </div>
-      )}
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-1">
-          <h3 className="truncate text-sm font-extrabold text-stone-800">{itemName(item, lang)}</h3>
-          {item.is_popular ? <Star size={12} fill={accent} style={{ color: accent }} /> : null}
-        </div>
-        <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-stone-500">
-          {itemDescription(item, lang)}
-        </p>
-        <div className="mt-1.5 flex items-center gap-1.5">
-          {item.is_fasting ? (
-            <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-100 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-700">
-              <Leaf size={9} /> Fasting
-            </span>
-          ) : null}
-          {item.is_spicy ? (
-            <span className="inline-flex items-center gap-0.5 rounded-full bg-red-100 px-1.5 py-0.5 text-[9px] font-semibold text-red-600">
-              <Flame size={9} /> Spicy
-            </span>
-          ) : null}
-        </div>
-      </div>
-      <div className="flex shrink-0 flex-col items-end gap-1">
-        <span
-          className="rounded-full px-2.5 py-1 text-[11px] font-extrabold text-white"
-          style={{ background: accent }}
-        >
-          {formatPrice(item.price, item.currency)}
-        </span>
-        {!item.is_available ? (
-          <span className="text-[9px] font-semibold uppercase text-stone-400">Sold out</span>
-        ) : null}
-      </div>
-    </button>
+    <img
+      src={src}
+      alt={item.name_en}
+      loading="lazy"
+      className="h-20 w-20 shrink-0 rounded-2xl border border-amber-200/80 object-cover"
+    />
   );
 }
 
@@ -80,71 +41,147 @@ export default function VibrantLocalTheme({
   filtered,
   onSelectItem,
 }: MenuThemeProps) {
+  const primary = accent || '#C2410C';
+  const subtitleParts = [restaurant.tagline, restaurant.address].filter(Boolean);
+
   return (
-    <div className="min-h-screen bg-[#fff7ed] text-stone-800">
-      <header className="relative overflow-hidden rounded-b-[36px] bg-gradient-to-br from-rose-500 via-orange-400 to-amber-400 px-6 pb-8 pt-10 text-white">
-        <div className="absolute -right-8 -top-8 h-32 w-32 rounded-full bg-white/20 blur-2xl" />
-        <div className="relative flex items-center gap-3">
-          {restaurant.logo_url ? (
-            <img
-              src={assetUrl(restaurant.logo_url)}
-              alt={`${restaurant.name} logo`}
-              className="h-16 w-16 rounded-2xl border-2 border-white/60 object-cover shadow-lg"
-            />
-          ) : (
-            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/25 text-2xl font-black backdrop-blur">
-              {restaurant.name.charAt(0)}
+    <div className="min-h-screen bg-[#FFFBEB] text-stone-900">
+      <header
+        className="border-b border-amber-200/80 px-4 pb-4 pt-5"
+        style={{
+          background: `linear-gradient(135deg, ${withAlpha(primary, 0.14)}, #FFFBEB 65%)`,
+        }}
+      >
+        <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            {restaurant.logo_url ? (
+              <img
+                src={assetUrl(restaurant.logo_url)}
+                alt={`${restaurant.name} logo`}
+                className="h-14 w-14 shrink-0 rounded-2xl border-2 border-white object-cover shadow-md"
+              />
+            ) : (
+              <div
+                className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-xl font-black text-white shadow-md"
+                style={{ background: primary }}
+              >
+                {restaurant.name.charAt(0)}
+              </div>
+            )}
+            <div className="min-w-0">
+              <h1 className="truncate text-lg font-extrabold tracking-tight text-stone-900">
+                {restaurant.name}
+              </h1>
+              {subtitleParts.length > 0 ? (
+                <p className="mt-0.5 truncate text-xs text-stone-600">
+                  {subtitleParts.join(' · ')}
+                </p>
+              ) : null}
             </div>
-          )}
-          <div className="min-w-0 flex-1">
-            <h1 className="truncate text-2xl font-black tracking-tight drop-shadow">{restaurant.name}</h1>
-            {restaurant.tagline ? (
-              <p className="truncate text-xs font-medium text-white/90">{restaurant.tagline}</p>
-            ) : null}
           </div>
-        </div>
-        <div className="relative mt-4 flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+
           {table ? (
-            <span className="rounded-full bg-white/20 px-3 py-1 backdrop-blur">Table {table}</span>
-          ) : null}
-          {restaurant.address ? (
-            <span className="rounded-full bg-white/15 px-3 py-1 backdrop-blur">
-              {restaurant.address}
+            <span
+              className="shrink-0 rounded-full px-3 py-1 text-xs font-bold text-white shadow-sm"
+              style={{ background: primary }}
+            >
+              Table {table}
             </span>
           ) : null}
         </div>
+
+        <div className="mx-auto mt-3 flex max-w-2xl items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/90 px-3 py-2 text-xs text-emerald-900">
+          <Leaf size={15} className="shrink-0 text-emerald-600" />
+          <span className="font-medium">
+            Fasting (<span className="font-bold">የጾም</span>) &amp; Non-Fasting dishes clearly marked
+          </span>
+        </div>
       </header>
 
-      <div className="sticky top-0 z-20 bg-[#fff7ed]/95 px-4 py-3 backdrop-blur">
-        {toolbar}
-      </div>
+      {toolbar}
 
-      <main className="px-4 pb-32 pt-2">
+      <main className="mx-auto max-w-2xl space-y-6 px-4 pb-24 pt-3">
         {filtered.length === 0 ? (
-          <p className="py-16 text-center text-sm text-stone-500">No dishes found.</p>
+          <div className="rounded-2xl border border-amber-200 bg-white p-8 text-center text-sm text-stone-500">
+            No dishes match your search or filters.
+          </div>
         ) : (
           filtered.map(({ category, items }) => (
-            <section key={category.id} className="mt-5">
-              <div className="mb-3 flex items-center gap-2">
-                <span
-                  className="rounded-full px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-white"
-                  style={{ background: accent }}
-                >
+            <section key={category.id}>
+              <div className="mb-3 flex items-center justify-between">
+                <h2 className="text-base font-extrabold tracking-tight text-stone-900">
                   {categoryName(category, lang)}
+                  {category.name_am && lang === 'en' ? (
+                    <span className="ml-2 text-xs font-semibold text-stone-500">
+                      · {category.name_am}
+                    </span>
+                  ) : null}
+                </h2>
+                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900">
+                  {items.length}
                 </span>
-                <span className="text-[11px] font-semibold text-stone-400">{items.length}</span>
               </div>
-              <div className="space-y-2.5">
+
+              <ul className="space-y-3">
                 {items.map((item) => (
-                  <Card
-                    key={item.id}
-                    item={item}
-                    lang={lang}
-                    accent={accent}
-                    onSelect={() => onSelectItem(item)}
-                  />
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      onClick={() => onSelectItem(item)}
+                      className={`flex w-full items-stretch justify-between gap-3 rounded-2xl border border-amber-200/80 bg-white p-3.5 text-left shadow-sm transition active:scale-[0.99] ${
+                        item.is_available ? 'hover:border-amber-300' : 'opacity-55'
+                      }`}
+                    >
+                      <div className="flex min-w-0 flex-1 flex-col justify-between">
+                        <div>
+                          <p className="text-sm font-bold text-stone-900">
+                            {itemName(item, lang)}
+                            {item.name_am && lang === 'en' ? (
+                              <span className="ml-1.5 text-xs font-medium text-stone-500">
+                                ({item.name_am})
+                              </span>
+                            ) : null}
+                          </p>
+                          <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-stone-600">
+                            {itemDescription(item, lang)}
+                          </p>
+                        </div>
+
+                        <div className="mt-2.5 flex items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+                            {item.is_fasting ? (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 font-semibold text-emerald-800">
+                                <Leaf size={10} /> የጾም · Fasting
+                              </span>
+                            ) : null}
+                            {item.is_popular ? (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 font-semibold text-amber-900">
+                                <Star size={10} /> Popular
+                              </span>
+                            ) : null}
+                            {item.is_spicy ? (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 font-semibold text-red-700">
+                                <Flame size={10} /> Spicy
+                              </span>
+                            ) : null}
+                            {!item.is_available ? (
+                              <span className="rounded-full bg-stone-200 px-2 py-0.5 font-semibold text-stone-600">
+                                Sold out
+                              </span>
+                            ) : null}
+                          </div>
+
+                          <span className="shrink-0 text-sm font-extrabold" style={{ color: primary }}>
+                            {formatPrice(item.price, item.currency)}
+                          </span>
+                        </div>
+                      </div>
+
+                      <Thumb item={item} accent={primary} />
+                    </button>
+                  </li>
                 ))}
-              </div>
+              </ul>
             </section>
           ))
         )}
