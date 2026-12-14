@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import {
   ChevronDown,
   ChevronUp,
+  CornerDownLeft,
   Eye,
   EyeOff,
   Flame,
@@ -32,6 +33,7 @@ export default function MenuManager() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [positionDrafts, setPositionDrafts] = useState<Record<string, string>>({});
 
   const [categoryModal, setCategoryModal] = useState<{ open: boolean; editing: Category | null }>({
     open: false,
@@ -76,11 +78,7 @@ export default function MenuManager() {
     [categories, items],
   );
 
-  async function moveCategory(index: number, direction: -1 | 1) {
-    const target = index + direction;
-    if (target < 0 || target >= categories.length) return;
-    const next = [...categories];
-    [next[index], next[target]] = [next[target], next[index]];
+  async function persistOrder(next: Category[]) {
     const reindexed = next.map((category, idx) => ({ ...category, sort_order: idx }));
     setCategories(reindexed);
     try {
@@ -91,6 +89,38 @@ export default function MenuManager() {
       setNotice(err instanceof Error ? err.message : 'Reorder failed');
       await load();
     }
+  }
+
+  async function moveCategory(index: number, direction: -1 | 1) {
+    const target = index + direction;
+    if (target < 0 || target >= categories.length) return;
+    const next = [...categories];
+    [next[index], next[target]] = [next[target], next[index]];
+    setPositionDrafts({});
+    await persistOrder(next);
+  }
+
+  async function moveCategoryToPosition(categoryId: string, index: number) {
+    const raw = (positionDrafts[categoryId] ?? '').trim();
+    const targetNumber = Number(raw);
+
+    if (!raw || !Number.isInteger(targetNumber)) {
+      setNotice('Type a position number first.');
+      return;
+    }
+    if (targetNumber < 1 || targetNumber > categories.length) {
+      setNotice(`Choose a position between 1 and ${categories.length}.`);
+      return;
+    }
+
+    const targetIndex = targetNumber - 1;
+    setPositionDrafts((prev) => ({ ...prev, [categoryId]: '' }));
+
+    if (targetIndex === index) return;
+
+    const next = [...categories];
+    [next[index], next[targetIndex]] = [next[targetIndex], next[index]];
+    await persistOrder(next);
   }
 
   async function toggleCategoryVisibility(category: Category) {
@@ -203,20 +233,32 @@ export default function MenuManager() {
           </button>
         </div>
       ) : (
-        <div className="mt-6 space-y-5">
+        <>
+          <p className="mt-4 flex items-start gap-1.5 text-[11px] text-slate-500">
+            <CornerDownLeft size={12} className="mt-0.5 shrink-0" />
+            Type a category&apos;s target position number and press Enter to swap the two
+            categories. The arrows still move a category one step.
+          </p>
+          <div className="mt-3 space-y-5">
           {grouped.map(({ category, items: catItems }, index) => (
             <section
               key={category.id}
               className="overflow-hidden rounded-xl border border-slate-200 bg-white"
             >
-              <div className="flex items-center gap-2 border-b border-slate-100 px-4 py-3">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-2 border-b border-slate-100 px-3 py-3 sm:px-4">
+                <span
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-900 text-[11px] font-bold text-white"
+                  title={`Position ${index + 1} of ${grouped.length}`}
+                >
+                  {index + 1}
+                </span>
                 <div className="flex flex-col">
                   <button
                     type="button"
                     onClick={() => moveCategory(index, -1)}
                     disabled={index === 0}
                     className="text-slate-300 hover:text-slate-600 disabled:opacity-30"
-                    title="Move up"
+                    title="Move up one"
                   >
                     <ChevronUp size={14} />
                   </button>
@@ -225,19 +267,61 @@ export default function MenuManager() {
                     onClick={() => moveCategory(index, 1)}
                     disabled={index === grouped.length - 1}
                     className="text-slate-300 hover:text-slate-600 disabled:opacity-30"
-                    title="Move down"
+                    title="Move down one"
                   >
                     <ChevronDown size={14} />
                   </button>
                 </div>
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <h2 className="truncate text-sm font-bold text-slate-800">{category.name_en}</h2>
                   <p className="text-[11px] text-slate-400">
                     {catItems.length} {catItems.length === 1 ? 'dish' : 'dishes'}
                     {!category.is_visible ? ' · hidden' : ''}
                   </p>
                 </div>
-                <div className="ml-auto flex items-center gap-1">
+                <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5">
+                  <div
+                    className="flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-1.5 py-1"
+                    title={`Type a position from 1 to ${grouped.length} and press Enter`}
+                  >
+                    <label
+                      htmlFor={`category-position-${category.id}`}
+                      className="text-[10px] font-semibold uppercase tracking-wide text-slate-400"
+                    >
+                      Move to
+                    </label>
+                    <input
+                      id={`category-position-${category.id}`}
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      max={grouped.length}
+                      value={positionDrafts[category.id] ?? ''}
+                      onChange={(event) =>
+                        setPositionDrafts((prev) => ({
+                          ...prev,
+                          [category.id]: event.target.value,
+                        }))
+                      }
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter') {
+                          event.preventDefault();
+                          void moveCategoryToPosition(category.id, index);
+                        }
+                      }}
+                      placeholder={`1-${grouped.length}`}
+                      aria-label={`Move ${category.name_en} to position`}
+                      className="w-12 rounded-md border-0 bg-white px-1 py-0.5 text-center text-xs font-semibold text-slate-700 outline-none ring-1 ring-slate-200 focus:ring-2 focus:ring-amber-400"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void moveCategoryToPosition(category.id, index)}
+                      title="Move to this position (Enter)"
+                      className="flex h-5 w-5 items-center justify-center rounded text-slate-400 hover:bg-white hover:text-slate-700"
+                    >
+                      <CornerDownLeft size={12} />
+                    </button>
+                  </div>
                   <button
                     type="button"
                     onClick={() => toggleCategoryVisibility(category)}
@@ -351,7 +435,8 @@ export default function MenuManager() {
               )}
             </section>
           ))}
-        </div>
+          </div>
+        </>
       )}
 
       {categoryModal.open ? (
