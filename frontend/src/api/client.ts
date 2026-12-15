@@ -134,25 +134,6 @@ export const api = {
       form.append('file', file);
       return request<{ url: string }>('/admin/upload', { method: 'POST', body: form });
     },
-    listSyncQueue: (status = 'PENDING') =>
-      request<{
-        items: Array<{
-          id: string;
-          restaurant_id: string;
-          restaurant_name: string;
-          delivery_platform_id: string | null;
-          item_id: string | null;
-          action: 'UPSERT' | 'DELETE';
-          item_name: string;
-          price: string | number | null;
-          status: 'PENDING' | 'APPROVED' | 'REJECTED';
-          created_at: string;
-        }>;
-      }>(`/admin/sync-queue?status=${encodeURIComponent(status)}`),
-    approveSync: (id: string) =>
-      request<{ success: boolean }>(`/admin/sync-queue/${id}/approve`, { method: 'POST' }),
-    rejectSync: (id: string) =>
-      request<{ success: boolean }>(`/admin/sync-queue/${id}/reject`, { method: 'POST' }),
   },
 
   merchant: {
