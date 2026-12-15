@@ -46,8 +46,8 @@ export const THEMES: ThemeDefinition[] = [
     description: 'Appetite-driven two-column image cards.',
     accent: '#F97316',
     swatches: ['#F97316', '#111827', '#FED7AA', '#F9FAFB'],
-    previewBg: '#111827',
-    previewFg: '#f9fafb',
+    previewBg: '#F4F4F5',
+    previewFg: '#18181b',
   },
   {
     id: 'classic-editorial',
@@ -113,6 +113,27 @@ export function withAlpha(hex: string, alpha: number): string {
   const g = Number.parseInt(full.slice(2, 4), 16) || 0;
   const b = Number.parseInt(full.slice(4, 6), 16) || 0;
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+/**
+ * Picks black or white text for a background accent so custom theme colours
+ * can never produce unreadable labels.
+ */
+export function readableText(hex: string): '#0C0A09' | '#FFFFFF' {
+  const clean = hex.replace('#', '');
+  const full =
+    clean.length === 3
+      ? clean
+          .split('')
+          .map((c) => c + c)
+          .join('')
+      : clean;
+  const channel = (start: number) => {
+    const value = (Number.parseInt(full.slice(start, start + 2), 16) || 0) / 255;
+    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  };
+  const luminance = 0.2126 * channel(0) + 0.7152 * channel(2) + 0.0722 * channel(4);
+  return luminance > 0.45 ? '#0C0A09' : '#FFFFFF';
 }
 
 export const LANGUAGES: { id: Lang; label: string }[] = [

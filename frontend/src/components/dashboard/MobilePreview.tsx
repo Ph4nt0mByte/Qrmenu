@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Leaf, Search } from 'lucide-react';
 import type { Category, GroupedCategory, MenuItem, Restaurant } from '../../types';
-import { getTheme, withAlpha } from '../../themes/themes';
+import { getTheme, readableText, withAlpha } from '../../themes/themes';
 import { ThemeRenderer } from '../menu-themes/PublicMenuShell';
 
 function cat(id: string, en: string, am: string, om: string): Category {
@@ -49,7 +49,8 @@ function dish(
 export default function MobilePreview({ restaurant }: { restaurant: Restaurant }) {
   const theme = getTheme(restaurant.theme_id);
   const accent = restaurant.accent_color || theme.accent;
-  const isDark = theme.id === 'midnight-dark' || theme.id === 'photo-grid';
+  const accentText = readableText(accent);
+  const isDark = theme.id === 'midnight-dark';
 
   const grouped = useMemo<GroupedCategory[]>(() => {
     const starters = cat('c1', 'Starters', 'ቀዳሚ ምግቦች', 'Nyaata jalqabaa');
@@ -107,7 +108,7 @@ export default function MobilePreview({ restaurant }: { restaurant: Restaurant }
       <div className="flex gap-1.5 overflow-hidden">
         <span
           className="rounded-full px-2.5 py-1 text-[10px] font-semibold text-black"
-          style={{ background: accent }}
+          style={{ background: accent, color: accentText }}
         >
           All
         </span>

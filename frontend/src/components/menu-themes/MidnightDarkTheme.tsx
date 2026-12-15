@@ -42,8 +42,12 @@ export default function MidnightDarkTheme({
 
   return (
     <div className="min-h-screen bg-[#09090B] text-slate-100">
+      <div
+        data-sticky-header
+        className="sticky top-0 z-30 border-b border-white/10 bg-[#09090B]/95 backdrop-blur"
+      >
       <header
-        className="relative border-b border-white/10 px-4 pb-4 pt-5"
+        className="relative px-4 pb-3 pt-4"
         style={{
           background: restaurant.cover_url
             ? undefined
@@ -105,6 +109,7 @@ export default function MidnightDarkTheme({
       </header>
 
       {toolbar}
+      </div>
 
       <main className="mx-auto max-w-2xl space-y-6 px-4 pb-24 pt-3">
         {filtered.length === 0 ? (
@@ -113,7 +118,7 @@ export default function MidnightDarkTheme({
           </div>
         ) : (
           filtered.map(({ category, items }) => (
-            <section key={category.id}>
+            <section key={category.id} data-category-section={category.id}>
               <div className="mb-3 flex items-center gap-2">
                 <span className="h-4 w-1 rounded-full" style={{ background: accent }} />
                 <h2 className="text-xs font-bold uppercase tracking-wider text-slate-200">
@@ -137,9 +142,11 @@ export default function MidnightDarkTheme({
                           <p className="text-sm font-bold leading-snug text-white">
                             {itemName(item, lang)}
                           </p>
-                          <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-400">
-                            {itemDescription(item, lang)}
-                          </p>
+                          {itemDescription(item, lang) ? (
+                            <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-400">
+                              {itemDescription(item, lang)}
+                            </p>
+                          ) : null}
                         </div>
 
                         <div className="mt-2.5 flex items-center justify-between gap-2">

@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Check,
@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { assetUrl } from '../../api/client';
 import type {
+  Category,
   GroupedCategory,
   Lang,
   MenuItem,
@@ -27,6 +28,7 @@ import {
   getTheme,
   itemDescription,
   itemName,
+  readableText,
   withAlpha,
 } from '../../themes/themes';
 import MidnightDarkTheme from './MidnightDarkTheme';
@@ -74,19 +76,50 @@ function matchesSearch(item: MenuItem, query: string): boolean {
     .some((value) => (value as string).toLowerCase().includes(q));
 }
 
+function hasText(value: string | null | undefined): boolean {
+  return typeof value === 'string' && value.trim().length > 0;
+}
+
+/**
+ * Only offer a language when the merchant actually entered content for it.
+ * English is always available because `name_en` is required.
+ */
+function getAvailableLanguages(categories: Category[], items: MenuItem[]): Lang[] {
+  const available: Lang[] = ['en'];
+
+  const categoryHas = (lang: 'am' | 'om') =>
+    categories.some((category) =>
+      hasText(lang === 'am' ? category.name_am : category.name_om),
+    );
+  const itemHas = (lang: 'am' | 'om') =>
+    items.some(
+      (item) =>
+        hasText(lang === 'am' ? item.name_am : item.name_om) ||
+        hasText(lang === 'am' ? item.description_am : item.description_om),
+    );
+
+  if (categoryHas('am') || itemHas('am')) available.push('am');
+  if (categoryHas('om') || itemHas('om')) available.push('om');
+
+  return available;
+}
+
 export default function PublicMenuShell({ data }: { data: PublicMenuResponse }) {
   const { restaurant, categories, items } = data;
   const [searchParams, setSearchParams] = useSearchParams();
   const theme = getTheme(restaurant.theme_id);
   const accent = restaurant.accent_color || theme.accent;
-  const isDark = theme.id === 'midnight-dark' || theme.id === 'photo-grid';
+  const accentText = readableText(accent);
+  const isDark = theme.id === 'midnight-dark';
 
   const langParam = searchParams.get('lang');
-  const lang: Lang = isLang(langParam)
+  const languages = useMemo(() => getAvailableLanguages(categories, items), [categories, items]);
+  const requestedLang: Lang = isLang(langParam)
     ? langParam
     : isLang(restaurant.default_lang)
       ? restaurant.default_lang
       : 'en';
+  const lang: Lang = languages.includes(requestedLang) ? requestedLang : 'en';
   const table = searchParams.get('table');
 
   const [search, setSearch] = useState('');
@@ -96,24 +129,98 @@ export default function PublicMenuShell({ data }: { data: PublicMenuResponse }) 
   const [selectedItem, setSelectedItem] = useState<MenuItem | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
 
-  const filtered = useMemo<GroupedCategory[]>(() => {
-    const visibleCategories =
-      activeCategory === 'all'
-        ? categories
-        : categories.filter((category) => category.id === activeCategory);
+  const filtered = useMemo<GroupedCategory[]>(
+    () =>
+      categories
+        .map((category) => ({
+          category,
+          items: items.filter(
+            (item) =>
+              item.category_id === category.id &&
+              (!fastingOnly || item.is_fasting) &&
+              matchesSearch(item, search.trim()),
+          ),
+        }))
+        .filter((group) => group.items.length > 0),
+    [categories, items, fastingOnly, search],
+  );
 
-    return visibleCategories
-      .map((category) => ({
-        category,
-        items: items.filter(
-          (item) =>
-            item.category_id === category.id &&
-            (!fastingOnly || item.is_fasting) &&
-            matchesSearch(item, search.trim()),
-        ),
-      }))
-      .filter((group) => group.items.length > 0);
-  }, [categories, items, activeCategory, fastingOnly, search]);
+  // Highlight the category that is currently under the sticky header while scrolling.
+  useEffect(() => {
+    let frame = 0;
+
+    const update = () => {
+      frame = 0;
+      const sections = Array.from(
+        document.querySelectorAll<HTMLElement>('[data-category-section]'),
+      );
+      if (sections.length === 0) return;
+
+      const sticky = document.querySelector<HTMLElement>('[data-sticky-header]');
+      const offset = (sticky?.getBoundingClientRect().bottom ?? 0) + 12;
+      const atBottom =
+        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+
+      let current = sections[0].dataset.categorySection ?? 'all';
+
+      if (atBottom) {
+        current = sections[sections.length - 1].dataset.categorySection ?? current;
+      } else {
+        for (const section of sections) {
+          const top = section.getBoundingClientRect().top - offset;
+          if (top <= 0) {
+            current = section.dataset.categorySection ?? current;
+          } else {
+            break;
+          }
+        }
+        if (window.scrollY < 8) current = 'all';
+      }
+
+      setActiveCategory((previous) => (previous === current ? previous : current));
+    };
+
+    const onScroll = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    update();
+
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, [filtered, lang]);
+
+  const selectCategory = useCallback((id: string) => {
+    setActiveCategory(id);
+
+    if (id === 'all') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    const target = document.querySelector<HTMLElement>(`[data-category-section="${id}"]`);
+    if (!target) return;
+
+    const sticky = document.querySelector<HTMLElement>('[data-sticky-header]');
+    const offset = (sticky?.getBoundingClientRect().bottom ?? 0) + 8;
+    const top = Math.max(target.getBoundingClientRect().top + window.scrollY - offset, 0);
+    window.scrollTo({ top, behavior: 'smooth' });
+
+    window.requestAnimationFrame(() => {
+      const pill = document.querySelector<HTMLElement>(`[data-category-pill="${id}"]`);
+      const row = pill?.parentElement;
+      if (!pill || !row) return;
+      const rowRect = row.getBoundingClientRect();
+      const pillRect = pill.getBoundingClientRect();
+      const delta = pillRect.left + pillRect.width / 2 - (rowRect.left + rowRect.width / 2);
+      row.scrollTo({ left: row.scrollLeft + delta, behavior: 'smooth' });
+    });
+  }, []);
 
   function changeLang(next: Lang) {
     const params = new URLSearchParams(searchParams);
@@ -142,7 +249,7 @@ export default function PublicMenuShell({ data }: { data: PublicMenuResponse }) 
       : 'bg-stone-100 text-stone-600 hover:bg-stone-200';
 
   const toolbar = (
-    <div className="space-y-2.5">
+    <div className="mx-auto max-w-2xl space-y-2.5 px-4 pb-2 pt-2">
       <div className="flex items-center gap-2">
         <div
           className={`flex flex-1 items-center gap-2 ${
@@ -190,7 +297,8 @@ export default function PublicMenuShell({ data }: { data: PublicMenuResponse }) 
       <div className={`no-scrollbar flex items-center overflow-x-auto pb-0.5 ${isEditorial ? 'gap-4' : 'gap-2'}`}>
         <button
           type="button"
-          onClick={() => setActiveCategory('all')}
+          data-category-pill="all"
+          onClick={() => selectCategory('all')}
           className={`${pillBase} shrink-0 whitespace-nowrap ${
             activeCategory === 'all'
               ? isEditorial
@@ -198,7 +306,11 @@ export default function PublicMenuShell({ data }: { data: PublicMenuResponse }) 
                 : 'text-black'
               : pillIdle
           }`}
-          style={activeCategory === 'all' && !isEditorial ? { background: accent } : undefined}
+          style={
+            activeCategory === 'all' && !isEditorial
+              ? { background: accent, color: accentText }
+              : undefined
+          }
         >
           All
         </button>
@@ -206,7 +318,8 @@ export default function PublicMenuShell({ data }: { data: PublicMenuResponse }) 
           <button
             key={category.id}
             type="button"
-            onClick={() => setActiveCategory(category.id)}
+            data-category-pill={category.id}
+            onClick={() => selectCategory(category.id)}
             className={`${pillBase} shrink-0 whitespace-nowrap ${
               activeCategory === category.id
                 ? isEditorial
@@ -214,7 +327,11 @@ export default function PublicMenuShell({ data }: { data: PublicMenuResponse }) 
                   : 'text-black'
                 : pillIdle
             }`}
-            style={activeCategory === category.id && !isEditorial ? { background: accent } : undefined}
+            style={
+              activeCategory === category.id && !isEditorial
+                ? { background: accent, color: accentText }
+                : undefined
+            }
           >
             {categoryName(category, lang)}
           </button>
@@ -228,25 +345,42 @@ export default function PublicMenuShell({ data }: { data: PublicMenuResponse }) 
         >
           <Leaf size={12} /> የጾም
         </button>
-        <span className={`mx-1 h-4 w-px shrink-0 ${isDark ? 'bg-white/15' : 'bg-stone-200'}`} />
-        {LANGUAGES.map((language) => (
-          <button
-            key={language.id}
-            type="button"
-            onClick={() => changeLang(language.id)}
-            className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-bold uppercase ${
-              lang === language.id
-                ? 'text-black'
-                : isDark
-                  ? 'text-slate-400'
-                  : 'text-stone-400'
-            }`}
-            style={lang === language.id ? { background: accent } : undefined}
-          >
-            {language.label}
-          </button>
-        ))}
       </div>
+
+      {languages.length > 1 ? (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span
+            className={`mr-0.5 text-[10px] font-semibold uppercase tracking-wider ${
+              isEditorial ? 'text-[#4A3E34]' : isDark ? 'text-slate-500' : 'text-stone-400'
+            }`}
+          >
+            Menu language
+          </span>
+          {LANGUAGES.filter((language) => languages.includes(language.id)).map((language) => (
+            <button
+              key={language.id}
+              type="button"
+              onClick={() => changeLang(language.id)}
+              aria-pressed={lang === language.id}
+              title={`Read the menu in ${language.label}`}
+              className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+                lang === language.id
+                  ? isEditorial
+                    ? 'text-[#FAF6EF]'
+                    : 'text-black'
+                  : isDark
+                    ? 'bg-white/10 text-slate-300 hover:bg-white/15'
+                    : 'bg-black/5 text-stone-600 hover:bg-black/10'
+              }`}
+              style={
+                lang === language.id ? { background: accent, color: accentText } : undefined
+              }
+            >
+              {language.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 
@@ -278,7 +412,7 @@ export default function PublicMenuShell({ data }: { data: PublicMenuResponse }) 
             target="_blank"
             rel="noreferrer"
             className="pointer-events-auto inline-flex w-full max-w-sm items-center justify-center gap-2 rounded-full px-6 py-3.5 text-sm font-bold text-black shadow-2xl transition active:scale-[0.99]"
-            style={{ background: accent }}
+            style={{ background: accent, color: accentText }}
           >
             <UtensilsCrossed size={17} /> Order Delivery
             <ExternalLink size={14} />
@@ -373,7 +507,7 @@ function ItemSheet({
             {item.is_popular ? (
               <span
                 className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-semibold text-black"
-                style={{ background: withAlpha(accent, 0.9) }}
+                style={{ background: withAlpha(accent, 0.9), color: readableText(accent) }}
               >
                 <Star size={12} /> Popular
               </span>

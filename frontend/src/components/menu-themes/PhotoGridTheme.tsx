@@ -5,6 +5,7 @@ import {
   formatPrice,
   itemDescription,
   itemName,
+  readableText,
   type MenuThemeProps,
 } from '../../themes/themes';
 
@@ -21,7 +22,11 @@ export default function PhotoGridTheme({
 
   return (
     <div className="min-h-screen bg-[#F4F4F5] text-zinc-900">
-      <header className="mx-auto max-w-2xl bg-white px-4 pb-4 pt-5 shadow-sm">
+      <div
+        data-sticky-header
+        className="sticky top-0 z-30 border-b border-zinc-200/80 bg-white/95 backdrop-blur"
+      >
+      <header className="mx-auto max-w-2xl bg-white px-4 pb-3 pt-4 shadow-sm">
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
             {restaurant.logo_url ? (
@@ -62,6 +67,7 @@ export default function PhotoGridTheme({
       </header>
 
       {toolbar}
+      </div>
 
       <main className="mx-auto max-w-2xl space-y-6 px-4 pb-24 pt-3">
         {filtered.length === 0 ? (
@@ -70,7 +76,7 @@ export default function PhotoGridTheme({
           </div>
         ) : (
           filtered.map(({ category, items }) => (
-            <section key={category.id}>
+            <section key={category.id} data-category-section={category.id}>
               <div className="mb-3 flex items-center justify-between">
                 <h2 className="text-sm font-extrabold tracking-tight text-zinc-900">
                   {categoryName(category, lang)}
@@ -124,7 +130,7 @@ export default function PhotoGridTheme({
 
                         <span
                           className="absolute right-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-bold text-white shadow"
-                          style={{ background: accent }}
+                          style={{ background: accent, color: readableText(accent) }}
                         >
                           {formatPrice(item.price, item.currency)}
                         </span>
@@ -142,9 +148,11 @@ export default function PhotoGridTheme({
                         <p className="line-clamp-1 text-xs font-bold text-zinc-900">
                           {itemName(item, lang)}
                         </p>
-                        <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-zinc-500">
-                          {itemDescription(item, lang)}
-                        </p>
+                        {itemDescription(item, lang) ? (
+                          <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-zinc-500">
+                            {itemDescription(item, lang)}
+                          </p>
+                        ) : null}
                       </div>
                     </button>
                   );

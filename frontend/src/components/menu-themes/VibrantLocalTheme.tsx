@@ -6,6 +6,7 @@ import {
   formatPrice,
   itemDescription,
   itemName,
+  readableText,
   withAlpha,
   type MenuThemeProps,
 } from '../../themes/themes';
@@ -43,11 +44,16 @@ export default function VibrantLocalTheme({
 }: MenuThemeProps) {
   const primary = accent || '#C2410C';
   const subtitleParts = [restaurant.tagline, restaurant.address].filter(Boolean);
+  const hasFasting = filtered.some(({ items }) => items.some((item) => item.is_fasting));
 
   return (
     <div className="min-h-screen bg-[#FFFBEB] text-stone-900">
+      <div
+        data-sticky-header
+        className="sticky top-0 z-30 bg-[#FFFBEB]/95 backdrop-blur"
+      >
       <header
-        className="border-b border-amber-200/80 px-4 pb-4 pt-5"
+        className="border-b border-amber-200/80 px-4 pb-3 pt-4"
         style={{
           background: `linear-gradient(135deg, ${withAlpha(primary, 0.14)}, #FFFBEB 65%)`,
         }}
@@ -83,22 +89,25 @@ export default function VibrantLocalTheme({
           {table ? (
             <span
               className="shrink-0 rounded-full px-3 py-1 text-xs font-bold text-white shadow-sm"
-              style={{ background: primary }}
+              style={{ background: primary, color: readableText(primary) }}
             >
               Table {table}
             </span>
           ) : null}
         </div>
 
-        <div className="mx-auto mt-3 flex max-w-2xl items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/90 px-3 py-2 text-xs text-emerald-900">
-          <Leaf size={15} className="shrink-0 text-emerald-600" />
-          <span className="font-medium">
-            Fasting (<span className="font-bold">የጾም</span>) &amp; Non-Fasting dishes clearly marked
-          </span>
-        </div>
+        {hasFasting ? (
+          <div className="mx-auto mt-3 flex max-w-2xl items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/90 px-3 py-2 text-xs text-emerald-900">
+            <Leaf size={15} className="shrink-0 text-emerald-600" />
+            <span className="font-medium">
+              Fasting (<span className="font-bold">የጾም</span>) &amp; Non-Fasting dishes clearly marked
+            </span>
+          </div>
+        ) : null}
       </header>
 
       {toolbar}
+      </div>
 
       <main className="mx-auto max-w-2xl space-y-6 px-4 pb-24 pt-3">
         {filtered.length === 0 ? (
@@ -107,7 +116,7 @@ export default function VibrantLocalTheme({
           </div>
         ) : (
           filtered.map(({ category, items }) => (
-            <section key={category.id}>
+            <section key={category.id} data-category-section={category.id}>
               <div className="mb-3 flex items-center justify-between">
                 <h2 className="text-base font-extrabold tracking-tight text-stone-900">
                   {categoryName(category, lang)}
@@ -142,9 +151,11 @@ export default function VibrantLocalTheme({
                               </span>
                             ) : null}
                           </p>
-                          <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-stone-600">
-                            {itemDescription(item, lang)}
-                          </p>
+                          {itemDescription(item, lang) ? (
+                            <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-stone-600">
+                              {itemDescription(item, lang)}
+                            </p>
+                          ) : null}
                         </div>
 
                         <div className="mt-2.5 flex items-center justify-between gap-2">

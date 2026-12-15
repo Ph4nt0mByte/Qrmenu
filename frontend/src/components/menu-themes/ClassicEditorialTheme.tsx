@@ -37,7 +37,11 @@ export default function ClassicEditorialTheme({
 
   return (
     <div className="min-h-screen bg-[#E6D9C5] font-serif text-[#211812]">
-      <header className="mx-auto max-w-2xl border-b-2 border-double border-[#96643B]/40 px-4 pb-5 pt-6 text-center">
+      <div
+        data-sticky-header
+        className="sticky top-0 z-30 bg-[#E6D9C5]/95 backdrop-blur"
+      >
+      <header className="mx-auto max-w-2xl border-b-2 border-double border-[#96643B]/40 px-4 pb-4 pt-5 text-center">
         <div className="mx-auto mb-2.5 flex items-center justify-center gap-3">
           <span className="h-px w-10 bg-gradient-to-r from-transparent to-[#96643B]/70" />
           <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border-2 border-[#96643B] bg-[#DFCBB0] text-lg font-bold text-[#211812] ring-2 ring-[#96643B]/25 ring-offset-2 ring-offset-[#E6D9C5]">
@@ -63,6 +67,7 @@ export default function ClassicEditorialTheme({
       </header>
 
       {toolbar}
+      </div>
 
       <main className="mx-auto max-w-2xl space-y-8 px-4 pb-24 pt-4">
         {filtered.length === 0 ? (
@@ -71,7 +76,7 @@ export default function ClassicEditorialTheme({
           </div>
         ) : (
           filtered.map(({ category, items }) => (
-            <section key={category.id}>
+            <section key={category.id} data-category-section={category.id}>
               <div className="mb-4 text-center">
                 <div className="flex items-center justify-center gap-3">
                   <span className="h-px w-8 bg-[#96643B]/50" />
@@ -106,9 +111,11 @@ export default function ClassicEditorialTheme({
                           </span>
                         </div>
 
-                        <p className="mt-1 line-clamp-2 text-xs italic leading-relaxed text-[#4A3E34]">
-                          {itemDescription(item, lang)}
-                        </p>
+                        {itemDescription(item, lang) ? (
+                          <p className="mt-1 line-clamp-2 text-xs italic leading-relaxed text-[#4A3E34]">
+                            {itemDescription(item, lang)}
+                          </p>
+                        ) : null}
 
                         {(item.is_fasting || item.is_popular || item.is_spicy || !item.is_available) ? (
                           <p className="mt-1.5 text-[10px] font-medium text-[#96643B]">
