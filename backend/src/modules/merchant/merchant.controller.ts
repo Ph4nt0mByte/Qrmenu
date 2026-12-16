@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { query, withTransaction } from '../../config/db';
 import { ApiError } from '../../middleware/errorHandler';
 import { processAndSaveImage } from '../../config/upload';
-import { queueDeliverySync } from '../sync/deliveryDbSync';
+import { buildDeliverySnapshot, queueDeliverySync } from '../sync/deliveryDbSync';
 
 function restaurantIdOf(req: Request): string {
   const id = req.user?.restaurantId;
@@ -294,6 +294,27 @@ async function assertCategoryOwned(categoryId: string, restaurantId: string): Pr
   }
 }
 
+interface ItemDeliveryRow {
+  id: string;
+  category_id: string;
+  name_en: string;
+  description_en: string | null;
+  price: string | number;
+  image_url: string | null;
+  is_available: boolean;
+  is_fasting: boolean;
+  is_spicy: boolean;
+  delivery_platform_id: string | null;
+}
+
+async function categoryNameOf(categoryId: string, restaurantId: string): Promise<string | null> {
+  const res = await query<{ name_en: string }>(
+    'SELECT name_en FROM qr_categories WHERE id = $1 AND restaurant_id = $2',
+    [categoryId, restaurantId],
+  );
+  return res.rows[0]?.name_en ?? null;
+}
+
 export async function listItems(req: Request, res: Response): Promise<void> {
   const id = restaurantIdOf(req);
   const result = await query(
@@ -348,13 +369,17 @@ export async function createItem(req: Request, res: Response): Promise<void> {
       sortOrder,
     ],
   );
-  const created = result.rows[0] as { id: string; name_en: string; price: string | number };
+  const created = result.rows[0] as ItemDeliveryRow;
+  const categoryName = await categoryNameOf(created.category_id, id);
   await queueDeliverySync({
     restaurantId: id,
     itemId: created.id,
     action: 'UPSERT',
     itemName: created.name_en,
     price: created.price,
+    deliveryItemId: created.delivery_platform_id,
+    before: null,
+    after: buildDeliverySnapshot(created, categoryName),
   });
   res.status(201).json({ item: created });
 }
@@ -368,13 +393,14 @@ export async function updateItem(req: Request, res: Response): Promise<void> {
     await assertCategoryOwned(data.category_id, id);
   }
 
-  const owned = await query('SELECT id FROM qr_items WHERE id = $1 AND restaurant_id = $2', [
-    itemId,
-    id,
-  ]);
+  const owned = await query<ItemDeliveryRow>(
+    'SELECT * FROM qr_items WHERE id = $1 AND restaurant_id = $2',
+    [itemId, id],
+  );
   if (owned.rowCount === 0) {
     throw new ApiError(404, 'Item not found');
   }
+  const ownedRow = owned.rows[0];
 
   const fields: string[] = [];
   const values: unknown[] = [];
@@ -400,12 +426,9 @@ export async function updateItem(req: Request, res: Response): Promise<void> {
   if (result.rowCount === 0) {
     throw new ApiError(404, 'Item not found');
   }
-  const updated = result.rows[0] as {
-    id: string;
-    name_en: string;
-    price: string | number;
-    delivery_platform_id: string | null;
-  };
+  const updated = result.rows[0] as ItemDeliveryRow;
+  const beforeCategory = await categoryNameOf(ownedRow.category_id, id);
+  const afterCategory = await categoryNameOf(updated.category_id, id);
   await queueDeliverySync({
     restaurantId: id,
     itemId: updated.id,
@@ -413,6 +436,8 @@ export async function updateItem(req: Request, res: Response): Promise<void> {
     itemName: updated.name_en,
     price: updated.price,
     deliveryItemId: updated.delivery_platform_id,
+    before: buildDeliverySnapshot(ownedRow, beforeCategory),
+    after: buildDeliverySnapshot(updated, afterCategory),
   });
   res.json({ item: updated });
 }
@@ -420,6 +445,17 @@ export async function updateItem(req: Request, res: Response): Promise<void> {
 export async function deleteItem(req: Request, res: Response): Promise<void> {
   const id = restaurantIdOf(req);
   const { itemId } = req.params;
+
+  const existing = await query<ItemDeliveryRow>(
+    'SELECT * FROM qr_items WHERE id = $1 AND restaurant_id = $2',
+    [itemId, id],
+  );
+  if (existing.rowCount === 0) {
+    throw new ApiError(404, 'Item not found');
+  }
+  const beforeCategory = await categoryNameOf(existing.rows[0].category_id, id);
+  const before = buildDeliverySnapshot(existing.rows[0], beforeCategory);
+
   const result = await query<{
     id: string;
     name_en: string;
@@ -437,6 +473,8 @@ export async function deleteItem(req: Request, res: Response): Promise<void> {
     action: 'DELETE',
     itemName: result.rows[0].name_en,
     deliveryItemId: result.rows[0].delivery_platform_id,
+    before,
+    after: null,
   });
   res.json({ success: true });
 }

@@ -163,6 +163,49 @@ export async function deleteItemFromDelivery(
   }
 }
 
+/** Values written to Delivery_base.menu_items for one QR item. */
+export interface DeliverySnapshot {
+  name: string;
+  description: string;
+  category: string;
+  price: number;
+  image_url: string;
+  is_available: boolean;
+  is_fasting: boolean;
+  is_spicy: boolean;
+}
+
+export interface DeliveryChanges {
+  before: DeliverySnapshot | null;
+  after: DeliverySnapshot | null;
+}
+
+interface SnapshotSource {
+  name_en: string;
+  description_en: string | null;
+  price: string | number;
+  image_url: string | null;
+  is_available: boolean;
+  is_fasting: boolean;
+  is_spicy: boolean;
+}
+
+export function buildDeliverySnapshot(
+  row: SnapshotSource,
+  categoryName: string | null,
+): DeliverySnapshot {
+  return {
+    name: row.name_en,
+    description: row.description_en ?? '',
+    category: categoryName ?? '',
+    price: Number(row.price),
+    image_url: row.image_url ?? '',
+    is_available: Boolean(row.is_available),
+    is_fasting: Boolean(row.is_fasting),
+    is_spicy: Boolean(row.is_spicy),
+  };
+}
+
 export async function queueDeliverySync(params: {
   restaurantId: string;
   itemId: string;
@@ -170,6 +213,8 @@ export async function queueDeliverySync(params: {
   itemName: string;
   price?: string | number | null;
   deliveryItemId?: string | null;
+  before?: DeliverySnapshot | null;
+  after?: DeliverySnapshot | null;
 }): Promise<void> {
   const r = await query<{ delivery_platform_id: string | null }>(
     'SELECT delivery_platform_id FROM qr_restaurants WHERE id = $1',
@@ -177,16 +222,34 @@ export async function queueDeliverySync(params: {
   );
   if (!r.rows[0]?.delivery_platform_id) return;
 
+  // If an earlier edit for this item is still pending, keep its `before`
+  // snapshot so the reviewer always sees the change against the live menu.
+  const previous = await query<{ before: DeliverySnapshot | null }>(
+    `SELECT changes->'before' AS before
+     FROM qr_delivery_sync_queue
+     WHERE restaurant_id = $1 AND item_id = $2 AND status = 'PENDING'
+     ORDER BY created_at DESC
+     LIMIT 1`,
+    [params.restaurantId, params.itemId],
+  );
+
   await query(
     `DELETE FROM qr_delivery_sync_queue
      WHERE restaurant_id = $1 AND item_id = $2 AND status = 'PENDING'`,
     [params.restaurantId, params.itemId],
   );
 
+  const hadPrevious = (previous.rowCount ?? 0) > 0;
+  const before = hadPrevious ? previous.rows[0].before : (params.before ?? null);
+  const changes: DeliveryChanges = {
+    before,
+    after: params.action === 'DELETE' ? null : (params.after ?? null),
+  };
+
   await query(
     `INSERT INTO qr_delivery_sync_queue
-      (restaurant_id, item_id, delivery_item_id, action, item_name, price)
-     VALUES ($1, $2, $3, $4, $5, $6)`,
+      (restaurant_id, item_id, delivery_item_id, action, item_name, price, changes)
+     VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb)`,
     [
       params.restaurantId,
       params.itemId,
@@ -194,6 +257,7 @@ export async function queueDeliverySync(params: {
       params.action,
       params.itemName,
       params.price ?? null,
+      JSON.stringify(changes),
     ],
   );
 }
