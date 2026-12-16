@@ -1,0 +1,23 @@
+# Environment / secrets (keep only the example)
+.env
+.env.*
+backend/.env
+backend/.env.*
+!backend/.env.example
+*.env.bak.*
+*.env.bak
+
+# Dependencies
+node_modules/
+
+# Runtime output
+backend/dist/
+backend/uploads/
+backend/logs/
+logs/
+*.log
+
+# Editor / OS
+.DS_Store
+.vscode/
+.idea/
