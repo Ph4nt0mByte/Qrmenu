@@ -205,6 +205,16 @@ export async function updateCategory(req: Request, res: Response): Promise<void>
 export async function deleteCategory(req: Request, res: Response): Promise<void> {
   const id = restaurantIdOf(req);
   const { categoryId } = req.params;
+
+  const itemsToDelete = await query<{
+    id: string;
+    name_en: string;
+    delivery_platform_id: string | null;
+  }>(
+    'SELECT id, name_en, delivery_platform_id FROM qr_items WHERE category_id = $1 AND restaurant_id = $2',
+    [categoryId, id],
+  );
+
   const result = await query(
     'DELETE FROM qr_categories WHERE id = $1 AND restaurant_id = $2 RETURNING id',
     [categoryId, id],
@@ -212,6 +222,17 @@ export async function deleteCategory(req: Request, res: Response): Promise<void>
   if (result.rowCount === 0) {
     throw new ApiError(404, 'Category not found');
   }
+
+  for (const item of itemsToDelete.rows) {
+    await queueDeliverySync({
+      restaurantId: id,
+      itemId: item.id,
+      action: 'DELETE',
+      itemName: item.name_en,
+      deliveryItemId: item.delivery_platform_id,
+    });
+  }
+
   res.json({ success: true });
 }
 

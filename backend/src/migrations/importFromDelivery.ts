@@ -42,7 +42,10 @@ function slugify(value: string): string {
   );
 }
 
-async function run(): Promise<void> {
+export async function importAllFromDelivery(): Promise<{
+  restaurants: number;
+  items: number;
+}> {
   if (!env.deliveryDatabaseUrl) {
     throw new Error('DELIVERY_DATABASE_URL is not set in .env');
   }
@@ -237,14 +240,19 @@ async function run(): Promise<void> {
     console.log(
       `Imported ${importedRestaurants} restaurants and ${importedItems} menu items from Delivery_base (ref: ${crypto.randomUUID().slice(0, 6)}).`,
     );
+    return { restaurants: importedRestaurants, items: importedItems };
   } finally {
     await deliveryPool.end();
-    await pool.end();
   }
 }
 
-run().catch((err) => {
-  // eslint-disable-next-line no-console
-  console.error('Import failed:', err);
-  process.exit(1);
-});
+if (require.main === module) {
+  importAllFromDelivery()
+    .then(() => pool.end())
+    .catch(async (err) => {
+      // eslint-disable-next-line no-console
+      console.error('Import failed:', err);
+      await pool.end().catch(() => {});
+      process.exit(1);
+    });
+}

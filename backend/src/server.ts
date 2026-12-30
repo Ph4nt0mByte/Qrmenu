@@ -9,6 +9,7 @@ import { merchantRouter } from './modules/merchant/merchant.routes';
 import { publicRouter } from './modules/public/public.routes';
 import { syncRouter } from './modules/sync/sync.routes';
 import { errorHandler, notFound } from './middleware/errorHandler';
+import { importAllFromDelivery } from './migrations/importFromDelivery';
 
 const app = express();
 
@@ -46,6 +47,17 @@ app.use(errorHandler);
 const server = app.listen(env.port, () => {
   // eslint-disable-next-line no-console
   console.log(`[qr-menu] API listening on ${env.publicBaseUrl} (port ${env.port})`);
+
+  if (env.deliveryDatabaseUrl) {
+    const runSync = () => {
+      importAllFromDelivery().catch((err) => {
+        // eslint-disable-next-line no-console
+        console.warn('[qr-menu] Periodic delivery import failed:', err);
+      });
+    };
+    runSync();
+    setInterval(runSync, 5 * 60 * 1000).unref();
+  }
 });
 
 function shutdown(signal: string): void {
