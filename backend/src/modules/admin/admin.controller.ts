@@ -5,6 +5,7 @@ import { query, withTransaction } from '../../config/db';
 import { processAndSaveImage } from '../../config/upload';
 import { ApiError } from '../../middleware/errorHandler';
 import { deleteItemFromDelivery, syncItemToDelivery } from '../sync/deliveryDbSync';
+import { getDeliveryDiff, importSelectedFromDelivery } from '../../migrations/importFromDelivery';
 
 interface RestaurantRow {
   id: string;
@@ -389,4 +390,20 @@ export async function rejectSyncQueueItem(req: Request, res: Response): Promise<
   );
   if (result.rowCount === 0) throw new ApiError(404, 'Pending sync queue entry not found');
   res.json({ success: true });
+}
+
+export async function deliveryDiff(_req: Request, res: Response): Promise<void> {
+  const diff = await getDeliveryDiff();
+  res.json(diff);
+}
+
+const deliveryImportSchema = z.object({
+  restaurantIds: z.array(z.coerce.number().int().positive()).default([]),
+  itemIds: z.array(z.coerce.number().int().positive()).default([]),
+});
+
+export async function deliveryImport(req: Request, res: Response): Promise<void> {
+  const { restaurantIds, itemIds } = deliveryImportSchema.parse(req.body);
+  const summary = await importSelectedFromDelivery(restaurantIds, itemIds);
+  res.json(summary);
 }

@@ -134,6 +134,30 @@ export const api = {
       form.append('file', file);
       return request<{ url: string }>('/admin/upload', { method: 'POST', body: form });
     },
+    deliveryDiff: () =>
+      request<{
+        missingRestaurants: Array<{
+          restaurant_id: number;
+          restaurant_name: string;
+          phone_number: string | null;
+          city: string | null;
+          is_active: boolean;
+          item_count: number;
+        }>;
+        missingItems: Array<{
+          item_id: number;
+          restaurant_id: number;
+          restaurant_name: string;
+          item_name: string;
+          category: string | null;
+          price: string | number;
+        }>;
+      }>('/admin/delivery-diff'),
+    deliveryImport: (restaurantIds: number[], itemIds: number[]) =>
+      request<{ importedRestaurants: number; importedItems: number }>('/admin/delivery-import', {
+        method: 'POST',
+        body: { restaurantIds, itemIds },
+      }),
   },
 
   merchant: {

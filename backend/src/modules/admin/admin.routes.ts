@@ -5,6 +5,8 @@ import { asyncHandler } from '../../middleware/errorHandler';
 import {
   createRestaurant,
   deleteRestaurant,
+  deliveryDiff,
+  deliveryImport,
   listRestaurants,
   updateRestaurant,
   uploadAdminLogo,
@@ -19,3 +21,5 @@ adminRouter.get('/restaurants', asyncHandler(listRestaurants));
 adminRouter.post('/restaurants', asyncHandler(createRestaurant));
 adminRouter.patch('/restaurants/:id', asyncHandler(updateRestaurant));
 adminRouter.delete('/restaurants/:id', asyncHandler(deleteRestaurant));
+adminRouter.get('/delivery-diff', asyncHandler(deliveryDiff));
+adminRouter.post('/delivery-import', asyncHandler(deliveryImport));
