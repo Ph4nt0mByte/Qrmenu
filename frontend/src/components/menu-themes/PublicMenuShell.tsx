@@ -36,6 +36,11 @@ import CleanMinimalTheme from './CleanMinimalTheme';
 import PhotoGridTheme from './PhotoGridTheme';
 import ClassicEditorialTheme from './ClassicEditorialTheme';
 import VibrantLocalTheme from './VibrantLocalTheme';
+import EmberGrillTheme from './EmberGrillTheme';
+import CafeSerifTheme from './CafeSerifTheme';
+import TerracottaTheme from './TerracottaTheme';
+import NightBiteTheme from './NightBiteTheme';
+import EmeraldGoldTheme from './EmeraldGoldTheme';
 
 interface ThemeRendererProps {
   themeId: string;
@@ -58,6 +63,16 @@ export function ThemeRenderer({ themeId, ...props }: ThemeRendererProps) {
       return <ClassicEditorialTheme {...props} />;
     case 'vibrant-local':
       return <VibrantLocalTheme {...props} />;
+    case 'ember-grill':
+      return <EmberGrillTheme {...props} />;
+    case 'cafe-serif':
+      return <CafeSerifTheme {...props} />;
+    case 'terracotta':
+      return <TerracottaTheme {...props} />;
+    case 'night-bite':
+      return <NightBiteTheme {...props} />;
+    case 'emerald-gold':
+      return <EmeraldGoldTheme {...props} />;
     case 'midnight-dark':
     default:
       return <MidnightDarkTheme {...props} />;
@@ -110,7 +125,7 @@ export default function PublicMenuShell({ data }: { data: PublicMenuResponse }) 
   const theme = getTheme(restaurant.theme_id);
   const accent = restaurant.accent_color || theme.accent;
   const accentText = readableText(accent);
-  const isDark = theme.id === 'midnight-dark';
+  const isDark = theme.dark === true;
 
   const langParam = searchParams.get('lang');
   const languages = useMemo(() => getAvailableLanguages(categories, items), [categories, items]);
@@ -239,14 +254,19 @@ export default function PublicMenuShell({ data }: { data: PublicMenuResponse }) 
   }
 
   const isEditorial = theme.id === 'classic-editorial';
+  const isCafe = theme.id === 'cafe-serif';
   const pillBase = isEditorial
     ? 'shrink-0 whitespace-nowrap pb-1 text-[11px] font-serif uppercase tracking-wider transition border-b-2'
-    : 'shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition';
+    : isCafe
+      ? 'shrink-0 whitespace-nowrap border-b-2 border-transparent pb-1 font-serif text-[13px] transition'
+      : 'shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition';
   const pillIdle = isEditorial
     ? 'border-transparent text-[#4A3E34] hover:text-[#211812]'
-    : isDark
-      ? 'bg-white/10 text-slate-300 hover:bg-white/15'
-      : 'bg-stone-100 text-stone-600 hover:bg-stone-200';
+    : isCafe
+      ? 'text-stone-500 hover:text-stone-800'
+      : isDark
+        ? 'bg-white/10 text-slate-300 hover:bg-white/15'
+        : 'bg-stone-100 text-stone-600 hover:bg-stone-200';
 
   const toolbar = (
     <div className="mx-auto max-w-2xl space-y-2.5 px-4 pb-2 pt-2">
@@ -255,7 +275,9 @@ export default function PublicMenuShell({ data }: { data: PublicMenuResponse }) 
           className={`flex flex-1 items-center gap-2 ${
             isEditorial
               ? 'border-b border-[#96643B]/45 bg-transparent px-1 py-1.5 font-serif'
-              : `rounded-full px-3 py-2 ${isDark ? 'bg-white/10' : 'bg-stone-100'}`
+              : isCafe
+                ? 'border-b border-stone-300 bg-transparent px-1 py-1.5 font-serif'
+                : `rounded-full px-3 py-2 ${isDark ? 'bg-white/10' : 'bg-stone-100'}`
           }`}
         >
           <Search
@@ -265,13 +287,15 @@ export default function PublicMenuShell({ data }: { data: PublicMenuResponse }) 
           <input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder={isEditorial ? 'Search the menu…' : 'Search dishes…'}
+            placeholder={isEditorial || isCafe ? 'Search the menu…' : 'Search dishes…'}
             className={`w-full bg-transparent text-xs outline-none ${
               isEditorial
                 ? 'text-[#211812] placeholder:italic placeholder:text-[#4A3E34]/70'
-                : isDark
-                  ? 'text-white placeholder:text-slate-500'
-                  : 'text-stone-700 placeholder:text-stone-400'
+                : isCafe
+                  ? 'text-[#1C1A17] placeholder:italic placeholder:text-stone-400'
+                  : isDark
+                    ? 'text-white placeholder:text-slate-500'
+                    : 'text-stone-700 placeholder:text-stone-400'
             }`}
           />
           {search ? (
@@ -294,7 +318,7 @@ export default function PublicMenuShell({ data }: { data: PublicMenuResponse }) 
         ) : null}
       </div>
 
-      <div className={`no-scrollbar flex items-center overflow-x-auto pb-0.5 ${isEditorial ? 'gap-4' : 'gap-2'}`}>
+      <div className={`no-scrollbar flex items-center overflow-x-auto pb-0.5 ${isEditorial || isCafe ? 'gap-4' : 'gap-2'}`}>
         <button
           type="button"
           data-category-pill="all"
@@ -303,12 +327,18 @@ export default function PublicMenuShell({ data }: { data: PublicMenuResponse }) 
             activeCategory === 'all'
               ? isEditorial
                 ? 'border-[#96643B] font-bold text-[#211812]'
-                : 'text-black'
+                : isCafe
+                  ? 'font-semibold'
+                  : 'text-black'
               : pillIdle
           }`}
           style={
-            activeCategory === 'all' && !isEditorial
-              ? { background: accent, color: accentText }
+            activeCategory === 'all'
+              ? isCafe
+                ? { borderColor: accent, color: accent }
+                : isEditorial
+                  ? undefined
+                  : { background: accent, color: accentText }
               : undefined
           }
         >
@@ -324,12 +354,18 @@ export default function PublicMenuShell({ data }: { data: PublicMenuResponse }) 
               activeCategory === category.id
                 ? isEditorial
                   ? 'border-[#96643B] font-bold text-[#211812]'
-                  : 'text-black'
+                  : isCafe
+                    ? 'font-semibold'
+                    : 'text-black'
                 : pillIdle
             }`}
             style={
-              activeCategory === category.id && !isEditorial
-                ? { background: accent, color: accentText }
+              activeCategory === category.id
+                ? isCafe
+                  ? { borderColor: accent, color: accent }
+                  : isEditorial
+                    ? undefined
+                    : { background: accent, color: accentText }
                 : undefined
             }
           >

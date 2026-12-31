@@ -50,7 +50,7 @@ export default function MobilePreview({ restaurant }: { restaurant: Restaurant }
   const theme = getTheme(restaurant.theme_id);
   const accent = restaurant.accent_color || theme.accent;
   const accentText = readableText(accent);
-  const isDark = theme.id === 'midnight-dark';
+  const isDark = theme.dark === true;
 
   const grouped = useMemo<GroupedCategory[]>(() => {
     const starters = cat('c1', 'Starters', 'ቀዳሚ ምግቦች', 'Nyaata jalqabaa');

@@ -7,7 +7,12 @@ export type ThemeId =
   | 'clean-minimal'
   | 'photo-grid'
   | 'classic-editorial'
-  | 'vibrant-local';
+  | 'vibrant-local'
+  | 'ember-grill'
+  | 'cafe-serif'
+  | 'terracotta'
+  | 'night-bite'
+  | 'emerald-gold';
 
 export interface User {
   id: string;

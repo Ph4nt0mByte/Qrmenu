@@ -19,6 +19,8 @@ export interface ThemeDefinition {
   swatches: string[];
   previewBg: string;
   previewFg: string;
+  /** True for themes that render on a dark canvas. */
+  dark?: boolean;
 }
 
 export const THEMES: ThemeDefinition[] = [
@@ -30,6 +32,7 @@ export const THEMES: ThemeDefinition[] = [
     swatches: ['#F59E0B', '#0F172A', '#1F2937', '#E5E7EB'],
     previewBg: '#0f0f10',
     previewFg: '#f8fafc',
+    dark: true,
   },
   {
     id: 'clean-minimal',
@@ -66,6 +69,54 @@ export const THEMES: ThemeDefinition[] = [
     swatches: ['#16A34A', '#F43F5E', '#FACC15', '#0EA5E9'],
     previewBg: '#fff7ed',
     previewFg: '#1c1917',
+  },
+  {
+    id: 'ember-grill',
+    name: 'Ember Grill',
+    description: 'Charcoal photo banners with fiery orange accents.',
+    accent: '#F97316',
+    swatches: ['#F97316', '#18181B', '#27272A', '#F4F4F5'],
+    previewBg: '#141416',
+    previewFg: '#f8fafc',
+    dark: true,
+  },
+  {
+    id: 'cafe-serif',
+    name: 'Cafe Serif',
+    description: 'Quiet serif typography with an airy two-column grid.',
+    accent: '#B45309',
+    swatches: ['#B45309', '#FAF8F3', '#1C1A17', '#D6CFC2'],
+    previewBg: '#faf8f3',
+    previewFg: '#1c1a17',
+  },
+  {
+    id: 'terracotta',
+    name: 'Terracotta',
+    description: 'Warm clay tones, soft cards and right-side thumbnails.',
+    accent: '#DE7356',
+    swatches: ['#DE7356', '#FBF6F0', '#2A1F1A', '#F1E4DA'],
+    previewBg: '#fbf6f0',
+    previewFg: '#2a1f1a',
+  },
+  {
+    id: 'night-bite',
+    name: 'Night Bite',
+    description: 'Near-black list cards with blazing orange actions.',
+    accent: '#EA580C',
+    swatches: ['#EA580C', '#18181B', '#232327', '#E4E4E7'],
+    previewBg: '#18181b',
+    previewFg: '#f4f4f5',
+    dark: true,
+  },
+  {
+    id: 'emerald-gold',
+    name: 'Emerald Gold',
+    description: 'Deep forest green with gold rules and serif headings.',
+    accent: '#D4A94A',
+    swatches: ['#D4A94A', '#0E2A22', '#133228', '#F5EFD8'],
+    previewBg: '#0e2a22',
+    previewFg: '#f5efd8',
+    dark: true,
   },
 ];
 
