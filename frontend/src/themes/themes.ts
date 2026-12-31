@@ -118,6 +118,25 @@ export const THEMES: ThemeDefinition[] = [
     previewFg: '#f5efd8',
     dark: true,
   },
+  {
+    id: 'warm-bistro',
+    name: 'Warm Bistro',
+    description: 'Cream cards, serif brand header and cozy orange accents.',
+    accent: '#D9541E',
+    swatches: ['#D9541E', '#FDFAF5', '#3A2317', '#F3DFC8'],
+    previewBg: '#fdfaf5',
+    previewFg: '#2a1b12',
+  },
+  {
+    id: 'amber-noir',
+    name: 'Amber Noir',
+    description: 'Dark smoky cards with a warm amber glow and orange actions.',
+    accent: '#F97316',
+    swatches: ['#F97316', '#12100E', '#1B1815', '#F5F1EA'],
+    previewBg: '#12100e',
+    previewFg: '#f5f1ea',
+    dark: true,
+  },
 ];
 
 export function getTheme(id: string | null | undefined): ThemeDefinition {

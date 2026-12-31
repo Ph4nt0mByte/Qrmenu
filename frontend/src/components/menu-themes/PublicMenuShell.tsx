@@ -41,6 +41,8 @@ import CafeSerifTheme from './CafeSerifTheme';
 import TerracottaTheme from './TerracottaTheme';
 import NightBiteTheme from './NightBiteTheme';
 import EmeraldGoldTheme from './EmeraldGoldTheme';
+import WarmBistroTheme from './WarmBistroTheme';
+import AmberNoirTheme from './AmberNoirTheme';
 
 interface ThemeRendererProps {
   themeId: string;
@@ -73,6 +75,10 @@ export function ThemeRenderer({ themeId, ...props }: ThemeRendererProps) {
       return <NightBiteTheme {...props} />;
     case 'emerald-gold':
       return <EmeraldGoldTheme {...props} />;
+    case 'warm-bistro':
+      return <WarmBistroTheme {...props} />;
+    case 'amber-noir':
+      return <AmberNoirTheme {...props} />;
     case 'midnight-dark':
     default:
       return <MidnightDarkTheme {...props} />;
@@ -255,21 +261,42 @@ export default function PublicMenuShell({ data }: { data: PublicMenuResponse }) 
 
   const isEditorial = theme.id === 'classic-editorial';
   const isCafe = theme.id === 'cafe-serif';
+  const isWarm = theme.id === 'warm-bistro';
+  const isAmber = theme.id === 'amber-noir';
   const pillBase = isEditorial
     ? 'shrink-0 whitespace-nowrap pb-1 text-[11px] font-serif uppercase tracking-wider transition border-b-2'
     : isCafe
       ? 'shrink-0 whitespace-nowrap border-b-2 border-transparent pb-1 font-serif text-[13px] transition'
-      : 'shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition';
+      : isWarm
+        ? 'shrink-0 whitespace-nowrap rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition'
+        : isAmber
+          ? 'shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-semibold transition'
+          : 'shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition';
   const pillIdle = isEditorial
     ? 'border-transparent text-[#4A3E34] hover:text-[#211812]'
     : isCafe
       ? 'text-stone-500 hover:text-stone-800'
-      : isDark
-        ? 'bg-white/10 text-slate-300 hover:bg-white/15'
-        : 'bg-stone-100 text-stone-600 hover:bg-stone-200';
+      : isWarm
+        ? 'border-[#F0E2D4] bg-white text-[#5B4636] hover:border-[#E7CDB5] hover:text-[#2A1B12]'
+        : isAmber
+          ? 'border-white/10 bg-white/[0.03] text-[#D7CCC0] hover:border-white/20 hover:bg-white/[0.07]'
+          : isDark
+            ? 'bg-white/10 text-slate-300 hover:bg-white/15'
+            : 'bg-stone-100 text-stone-600 hover:bg-stone-200';
+  const pillActive = isEditorial
+    ? 'border-[#96643B] font-bold text-[#211812]'
+    : isCafe
+      ? 'font-semibold'
+      : isWarm || isAmber
+        ? 'border-transparent text-black'
+        : 'text-black';
 
   const toolbar = (
-    <div className="mx-auto max-w-2xl space-y-2.5 px-4 pb-2 pt-2">
+    <div
+      className={`mx-auto max-w-2xl space-y-2.5 px-4 pb-2 pt-2 ${
+        isAmber ? 'relative' : ''
+      }`}
+    >
       <div className="flex items-center gap-2">
         <div
           className={`flex flex-1 items-center gap-2 ${
@@ -277,30 +304,59 @@ export default function PublicMenuShell({ data }: { data: PublicMenuResponse }) 
               ? 'border-b border-[#96643B]/45 bg-transparent px-1 py-1.5 font-serif'
               : isCafe
                 ? 'border-b border-stone-300 bg-transparent px-1 py-1.5 font-serif'
-                : `rounded-full px-3 py-2 ${isDark ? 'bg-white/10' : 'bg-stone-100'}`
+                : isWarm
+                  ? 'rounded-full border border-[#EADCD0] bg-white px-3.5 py-2.5 shadow-sm'
+                  : isAmber
+                    ? 'rounded-full border border-white/10 bg-white/[0.05] px-3.5 py-2.5 backdrop-blur'
+                    : `rounded-full px-3 py-2 ${isDark ? 'bg-white/10' : 'bg-stone-100'}`
           }`}
         >
           <Search
             size={15}
-            className={isEditorial ? 'text-[#96643B]' : isDark ? 'text-slate-400' : 'text-stone-400'}
+            className={
+              isEditorial
+                ? 'text-[#96643B]'
+                : isWarm
+                  ? 'text-[#A28B78]'
+                  : isAmber
+                    ? 'text-white/40'
+                    : isDark
+                      ? 'text-slate-400'
+                      : 'text-stone-400'
+            }
           />
           <input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder={isEditorial || isCafe ? 'Search the menu…' : 'Search dishes…'}
+            placeholder={
+              isEditorial || isCafe
+                ? 'Search the menu…'
+                : isWarm
+                  ? 'Search burgers, chips, drinks…'
+                  : isAmber
+                    ? 'Search dishes, burgers, drinks…'
+                    : 'Search dishes…'
+            }
             className={`w-full bg-transparent text-xs outline-none ${
               isEditorial
                 ? 'text-[#211812] placeholder:italic placeholder:text-[#4A3E34]/70'
                 : isCafe
                   ? 'text-[#1C1A17] placeholder:italic placeholder:text-stone-400'
-                  : isDark
-                    ? 'text-white placeholder:text-slate-500'
-                    : 'text-stone-700 placeholder:text-stone-400'
+                  : isWarm
+                    ? 'text-[#2A1B12] placeholder:text-[#A28B78]'
+                    : isAmber
+                      ? 'text-white placeholder:text-white/35'
+                      : isDark
+                        ? 'text-white placeholder:text-slate-500'
+                        : 'text-stone-700 placeholder:text-stone-400'
             }`}
           />
           {search ? (
             <button type="button" onClick={() => setSearch('')} aria-label="Clear search">
-              <X size={14} className={isDark ? 'text-slate-400' : 'text-stone-400'} />
+              <X
+                size={14}
+                className={isWarm ? 'text-[#A28B78]' : isDark ? 'text-slate-400' : 'text-stone-400'}
+              />
             </button>
           ) : null}
         </div>
@@ -308,8 +364,14 @@ export default function PublicMenuShell({ data }: { data: PublicMenuResponse }) 
           <button
             type="button"
             onClick={() => setWifiOpen(true)}
-            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
-              isDark ? 'bg-white/10 text-white' : 'bg-stone-100 text-stone-700'
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
+              isWarm
+                ? 'border border-[#EADCD0] bg-white text-[#5B4636] shadow-sm'
+                : isAmber
+                  ? 'border border-white/10 bg-white/[0.05] text-white'
+                  : isDark
+                    ? 'bg-white/10 text-white'
+                    : 'bg-stone-100 text-stone-700'
             }`}
             aria-label="Guest Wi-Fi"
           >
@@ -324,13 +386,7 @@ export default function PublicMenuShell({ data }: { data: PublicMenuResponse }) 
           data-category-pill="all"
           onClick={() => selectCategory('all')}
           className={`${pillBase} shrink-0 whitespace-nowrap ${
-            activeCategory === 'all'
-              ? isEditorial
-                ? 'border-[#96643B] font-bold text-[#211812]'
-                : isCafe
-                  ? 'font-semibold'
-                  : 'text-black'
-              : pillIdle
+            activeCategory === 'all' ? pillActive : pillIdle
           }`}
           style={
             activeCategory === 'all'
@@ -351,13 +407,7 @@ export default function PublicMenuShell({ data }: { data: PublicMenuResponse }) 
             data-category-pill={category.id}
             onClick={() => selectCategory(category.id)}
             className={`${pillBase} shrink-0 whitespace-nowrap ${
-              activeCategory === category.id
-                ? isEditorial
-                  ? 'border-[#96643B] font-bold text-[#211812]'
-                  : isCafe
-                    ? 'font-semibold'
-                    : 'text-black'
-                : pillIdle
+              activeCategory === category.id ? pillActive : pillIdle
             }`}
             style={
               activeCategory === category.id

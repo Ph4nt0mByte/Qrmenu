@@ -12,7 +12,9 @@ export type ThemeId =
   | 'cafe-serif'
   | 'terracotta'
   | 'night-bite'
-  | 'emerald-gold';
+  | 'emerald-gold'
+  | 'warm-bistro'
+  | 'amber-noir';
 
 export interface User {
   id: string;
