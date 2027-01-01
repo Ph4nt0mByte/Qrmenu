@@ -67,7 +67,7 @@ export default function LoginPage() {
         </div>
       </div>
 
-      <div className="relative flex flex-1 items-center justify-center bg-slate-50 px-6 py-12 dark:bg-slate-950">
+      <div className="relative flex flex-1 items-center justify-center bg-slate-100 px-6 py-12 dark:bg-slate-950">
         <button
           type="button"
           onClick={toggle}

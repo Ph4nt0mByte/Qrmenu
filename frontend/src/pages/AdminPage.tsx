@@ -146,7 +146,7 @@ export default function AdminPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
+    <div className="min-h-screen bg-slate-100 dark:bg-slate-950">
       <header className="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3.5">
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#FF5722] text-white shadow-sm">
