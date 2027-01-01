@@ -243,11 +243,11 @@ export default function MenuManager() {
           {grouped.map(({ category, items: catItems }, index) => (
             <section
               key={category.id}
-              className="overflow-hidden rounded-xl border border-slate-200 bg-white"
+              className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
             >
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-2 border-b border-slate-100 px-3 py-3 sm:px-4">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-2 border-b border-slate-100 px-3 py-3 dark:border-slate-800 sm:px-4">
                 <span
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-900 text-[11px] font-bold text-white"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#FF5722] text-[11px] font-bold text-white"
                   title={`Position ${index + 1} of ${grouped.length}`}
                 >
                   {index + 1}
@@ -273,7 +273,9 @@ export default function MenuManager() {
                   </button>
                 </div>
                 <div className="min-w-0 flex-1">
-                  <h2 className="truncate text-sm font-bold text-slate-800">{category.name_en}</h2>
+                  <h2 className="truncate text-sm font-bold text-slate-800 dark:text-slate-100">
+                    {category.name_en}
+                  </h2>
                   <p className="text-[11px] text-slate-400">
                     {catItems.length} {catItems.length === 1 ? 'dish' : 'dishes'}
                     {!category.is_visible ? ' · hidden' : ''}
@@ -281,7 +283,7 @@ export default function MenuManager() {
                 </div>
                 <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5">
                   <div
-                    className="flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-1.5 py-1"
+                    className="flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-1.5 py-1 dark:border-slate-700 dark:bg-slate-800"
                     title={`Type a position from 1 to ${grouped.length} and press Enter`}
                   >
                     <label
