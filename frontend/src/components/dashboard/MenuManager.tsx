@@ -168,7 +168,7 @@ export default function MenuManager() {
     <div>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">Menu</h1>
+          <h1 className="text-xl font-bold text-slate-900 dark:text-white">Menu</h1>
           <p className="text-xs text-slate-500">
             Organise categories and dishes. Changes go live instantly.
           </p>
@@ -381,7 +381,7 @@ export default function MenuManager() {
                       )}
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
-                          <p className="truncate text-sm font-semibold text-slate-800">
+                          <p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">
                             {item.name_en}
                           </p>
                           {item.is_popular ? (
@@ -520,7 +520,7 @@ function CategoryModal({
         onSubmit={handleSubmit}
         className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl animate-fade-in"
       >
-        <h2 className="text-base font-bold text-slate-900">
+        <h2 className="text-base font-bold text-slate-900 dark:text-white">
           {editing ? 'Edit category' : 'New category'}
         </h2>
         <p className="text-xs text-slate-400">Names are shown in the selected language.</p>
