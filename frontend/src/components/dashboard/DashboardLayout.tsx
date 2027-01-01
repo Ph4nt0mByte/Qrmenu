@@ -1,7 +1,8 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { LogOut, Palette, QrCode, UtensilsCrossed } from 'lucide-react';
+import { LogOut, Moon, Palette, QrCode, Sun, UtensilsCrossed } from 'lucide-react';
 import { assetUrl } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
+import { useThemeMode } from '../../context/ThemeContext';
 
 const tabs = [
   { to: '/dashboard/menu', label: 'Menu', icon: UtensilsCrossed },
@@ -11,6 +12,7 @@ const tabs = [
 
 export default function DashboardLayout() {
   const { user, restaurant, logout } = useAuth();
+  const { mode, toggle } = useThemeMode();
   const navigate = useNavigate();
 
   function handleLogout() {
@@ -21,8 +23,8 @@ export default function DashboardLayout() {
   const name = restaurant?.name ?? 'Your restaurant';
 
   return (
-    <div className="min-h-screen bg-slate-100/70">
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
           {restaurant?.logo_url ? (
             <img
@@ -31,12 +33,12 @@ export default function DashboardLayout() {
               className="h-9 w-9 rounded-lg object-cover"
             />
           ) : (
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-900 text-sm font-bold text-amber-400">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#FF5722] text-sm font-bold text-white shadow-sm">
               {name.charAt(0)}
             </div>
           )}
           <div className="min-w-0">
-            <p className="truncate text-sm font-bold text-slate-900">{name}</p>
+            <p className="truncate text-sm font-bold text-slate-900 dark:text-white">{name}</p>
             <p className="truncate text-[11px] text-slate-400">
               {restaurant ? `/r/${restaurant.slug}` : 'Merchant dashboard'}
             </p>
@@ -50,8 +52,8 @@ export default function DashboardLayout() {
                 className={({ isActive }) =>
                   `inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition ${
                     isActive
-                      ? 'bg-slate-900 text-white'
-                      : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'
+                      ? 'bg-[#FF5722] text-white shadow-sm'
+                      : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100'
                   }`
                 }
               >
@@ -62,13 +64,21 @@ export default function DashboardLayout() {
 
           <div className="ml-auto flex items-center gap-2">
             <div className="hidden text-right sm:block">
-              <p className="text-xs font-semibold text-slate-700">{user?.name}</p>
+              <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">{user?.name}</p>
               <p className="text-[11px] text-slate-400">{user?.email}</p>
             </div>
             <button
               type="button"
+              onClick={toggle}
+              aria-label="Toggle theme"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+            >
+              {mode === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
+            </button>
+            <button
+              type="button"
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
             >
               <LogOut size={14} />
               <span className="hidden sm:inline">Logout</span>
@@ -81,7 +91,7 @@ export default function DashboardLayout() {
         <Outlet />
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95 md:hidden">
         <div className="mx-auto flex max-w-md items-stretch">
           {tabs.map((tab) => (
             <NavLink
