@@ -13,6 +13,9 @@ import {
   Loader2,
   Printer,
   QrCode,
+  RotateCcw,
+  Save,
+  Undo2,
 } from 'lucide-react';
 import { assetUrl } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
@@ -69,23 +72,77 @@ async function rawToBlob(raw: unknown, fallbackType: string): Promise<Blob> {
   return new Blob([raw as BlobPart], { type: fallbackType });
 }
 
+interface QrDesignState {
+  templateId: PrintTemplateId;
+  bgColor: string;
+  accentColor: string;
+  textColor: string;
+  showLogo: boolean;
+}
+
+const DEFAULT_DESIGN: QrDesignState = {
+  templateId: 'dark-luxe',
+  bgColor: '#161719',
+  accentColor: '#EA580C',
+  textColor: '#F5E6D3',
+  showLogo: true,
+};
+
+function loadSavedDesign(slug: string): QrDesignState {
+  if (typeof window === 'undefined' || !slug) return DEFAULT_DESIGN;
+  try {
+    const raw = window.localStorage.getItem(`qr_studio_design_${slug}`);
+    if (!raw) return DEFAULT_DESIGN;
+    const parsed = JSON.parse(raw) as Partial<QrDesignState>;
+    const validTemplate = PRINT_TEMPLATES.some((t) => t.id === parsed.templateId);
+    return {
+      templateId: validTemplate ? (parsed.templateId as PrintTemplateId) : DEFAULT_DESIGN.templateId,
+      bgColor: typeof parsed.bgColor === 'string' ? parsed.bgColor : DEFAULT_DESIGN.bgColor,
+      accentColor: typeof parsed.accentColor === 'string' ? parsed.accentColor : DEFAULT_DESIGN.accentColor,
+      textColor: typeof parsed.textColor === 'string' ? parsed.textColor : DEFAULT_DESIGN.textColor,
+      showLogo: typeof parsed.showLogo === 'boolean' ? parsed.showLogo : DEFAULT_DESIGN.showLogo,
+    };
+  } catch {
+    return DEFAULT_DESIGN;
+  }
+}
+
 export default function QrStudio() {
   const { restaurant } = useAuth();
   const containerRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
 
-  const [table, setTable] = useState('');
-  const [showLogo, setShowLogo] = useState(true);
-  const [templateId, setTemplateId] = useState<PrintTemplateId>('dark-luxe');
-  const [bgColor, setBgColor] = useState('#161719');
-  const [accentColor, setAccentColor] = useState('#EA580C');
-  const [textColor, setTextColor] = useState('#F5E6D3');
-  const [exporting, setExporting] = useState<ExportKind>(null);
-  const [copied, setCopied] = useState(false);
-
   const slug = restaurant?.slug ?? '';
   const logo = restaurant?.logo_url ? assetUrl(restaurant.logo_url) : '';
   const tagline = restaurant?.tagline || 'FRESH · AUTHENTIC · LOCAL';
+
+  const [table, setTable] = useState('');
+  const [savedDesign, setSavedDesign] = useState<QrDesignState>(DEFAULT_DESIGN);
+  const [design, setDesign] = useState<QrDesignState>(DEFAULT_DESIGN);
+  const [savedNotice, setSavedNotice] = useState(false);
+  const [exporting, setExporting] = useState<ExportKind>(null);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!slug) return;
+    const loaded = loadSavedDesign(slug);
+    setSavedDesign(loaded);
+    setDesign(loaded);
+  }, [slug]);
+
+  const { templateId, bgColor, accentColor, textColor, showLogo } = design;
+  const hasChanges =
+    design.templateId !== savedDesign.templateId ||
+    design.bgColor !== savedDesign.bgColor ||
+    design.accentColor !== savedDesign.accentColor ||
+    design.textColor !== savedDesign.textColor ||
+    design.showLogo !== savedDesign.showLogo;
+
+  const setShowLogo = (updater: (value: boolean) => boolean) =>
+    setDesign((prev) => ({ ...prev, showLogo: updater(prev.showLogo) }));
+  const setBgColor = (value: string) => setDesign((prev) => ({ ...prev, bgColor: value }));
+  const setAccentColor = (value: string) => setDesign((prev) => ({ ...prev, accentColor: value }));
+  const setTextColor = (value: string) => setDesign((prev) => ({ ...prev, textColor: value }));
 
   const menuUrl = useMemo(() => {
     const origin = typeof window !== 'undefined' ? window.location.origin : '';
@@ -129,10 +186,35 @@ export default function QrStudio() {
   }, [menuUrl, showLogo, logo, templateId, accentColor, slug]);
 
   function selectTemplate(preset: TemplatePreset) {
-    setTemplateId(preset.id);
-    setBgColor(preset.bgColor);
-    setAccentColor(preset.accentColor);
-    setTextColor(preset.textColor);
+    setDesign((prev) => ({
+      ...prev,
+      templateId: preset.id,
+      bgColor: preset.bgColor,
+      accentColor: preset.accentColor,
+      textColor: preset.textColor,
+    }));
+  }
+
+  function resetTemplateColors() {
+    const preset = PRINT_TEMPLATES.find((t) => t.id === templateId) ?? PRINT_TEMPLATES[0];
+    setDesign((prev) => ({
+      ...prev,
+      bgColor: preset.bgColor,
+      accentColor: preset.accentColor,
+      textColor: preset.textColor,
+    }));
+  }
+
+  function handleSaveDesign() {
+    if (!slug) return;
+    window.localStorage.setItem(`qr_studio_design_${slug}`, JSON.stringify(design));
+    setSavedDesign(design);
+    setSavedNotice(true);
+    window.setTimeout(() => setSavedNotice(false), 1800);
+  }
+
+  function handleRevertDesign() {
+    setDesign(savedDesign);
   }
 
   async function exportPng() {
@@ -233,15 +315,37 @@ export default function QrStudio() {
 
   return (
     <div>
-      <div>
-        <h1 className="text-xl font-bold text-slate-900 dark:text-white">QR Studio</h1>
-        <p className="text-xs text-slate-500 dark:text-slate-400">
-          Choose a table-tent template, customize colors, and export print-ready assets.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-bold text-slate-900 dark:text-white">QR Studio</h1>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Choose a table-tent template, customize colors on the side, and save when ready.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          {hasChanges ? (
+            <button
+              type="button"
+              onClick={handleRevertDesign}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            >
+              <Undo2 size={14} /> Revert
+            </button>
+          ) : null}
+          <button
+            type="button"
+            onClick={handleSaveDesign}
+            disabled={!hasChanges && !savedNotice}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#FF5722] px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#E64A19] disabled:opacity-50"
+          >
+            {savedNotice ? <Check size={14} /> : <Save size={14} />}
+            {savedNotice ? 'Saved' : 'Save design'}
+          </button>
+        </div>
       </div>
 
-      <div className="mt-5 grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+      <div className="mt-5 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_390px]">
+        <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900 lg:sticky lg:top-20">
           <div className="flex flex-col items-center">
             {/* Live Printable Table Tent Card */}
             <div
@@ -463,165 +567,201 @@ export default function QrStudio() {
               </button>
             </div>
           </div>
-
-          {/* Template selector */}
-          <div className="mt-6 border-t border-slate-100 pt-5 dark:border-slate-800">
-            <p className="mb-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
-              Print Template
-            </p>
-            <div className="grid grid-cols-3 gap-2">
-              {PRINT_TEMPLATES.map((preset) => (
-                <button
-                  key={preset.id}
-                  type="button"
-                  onClick={() => selectTemplate(preset)}
-                  className={`rounded-lg border px-3 py-2 text-xs font-semibold transition ${
-                    templateId === preset.id
-                      ? 'border-[#FF5722] bg-[#FFF3E0] text-[#FF5722] dark:bg-[#FF5722]/15'
-                      : 'border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  {preset.name}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <label className="block">
-              <span className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">
-                Table number (optional)
-              </span>
-              <input
-                value={table}
-                onChange={(event) => setTable(event.target.value)}
-                className="input"
-                placeholder="e.g. 12"
-              />
-              <span className="mt-1 block text-[10px] text-slate-400">
-                Adds <code>?table=…</code> to the QR target.
-              </span>
-            </label>
-
-            <label className="flex items-center justify-between self-end rounded-lg border border-slate-200 px-3 py-2.5 dark:border-slate-700">
-              <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Center logo</span>
-              <button
-                type="button"
-                onClick={() => setShowLogo((value) => !value)}
-                disabled={!logo}
-                className={`relative h-6 w-11 rounded-full transition disabled:opacity-40 ${
-                  showLogo && logo ? 'bg-emerald-500' : 'bg-slate-300'
-                }`}
-              >
-                <span
-                  className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition ${
-                    showLogo && logo ? 'left-[22px]' : 'left-0.5'
-                  }`}
-                />
-              </button>
-            </label>
-          </div>
-
-          <div className="mt-4 grid grid-cols-3 gap-2.5 rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60">
-            <label className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">Accent</span>
-              <input
-                type="color"
-                value={accentColor}
-                onChange={(e) => setAccentColor(e.target.value)}
-                className="h-7 w-9 cursor-pointer rounded border border-slate-200 bg-white p-0.5"
-              />
-            </label>
-            <label className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">Card BG</span>
-              <input
-                type="color"
-                value={bgColor}
-                onChange={(e) => setBgColor(e.target.value)}
-                className="h-7 w-9 cursor-pointer rounded border border-slate-200 bg-white p-0.5"
-              />
-            </label>
-            <label className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">Text</span>
-              <input
-                type="color"
-                value={textColor}
-                onChange={(e) => setTextColor(e.target.value)}
-                className="h-7 w-9 cursor-pointer rounded border border-slate-200 bg-white p-0.5"
-              />
-            </label>
-          </div>
-
-          <div className="mt-5 grid gap-2 sm:grid-cols-3">
-            <button
-              type="button"
-              onClick={exportPng}
-              disabled={exporting !== null}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-60 dark:bg-slate-800 dark:hover:bg-slate-700"
-            >
-              {exporting === 'png' ? (
-                <Loader2 size={14} className="animate-spin" />
-              ) : (
-                <FileImage size={14} />
-              )}
-              PNG (1024px)
-            </button>
-            <button
-              type="button"
-              onClick={exportSvg}
-              disabled={exporting !== null}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-            >
-              {exporting === 'svg' ? (
-                <Loader2 size={14} className="animate-spin" />
-              ) : (
-                <Download size={14} />
-              )}
-              SVG (Vector)
-            </button>
-            <button
-              type="button"
-              onClick={exportPdf}
-              disabled={exporting !== null}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#FF5722] px-3 py-2.5 text-xs font-semibold text-white hover:bg-[#E64A19] disabled:opacity-60"
-            >
-              {exporting === 'pdf' ? (
-                <Loader2 size={14} className="animate-spin" />
-              ) : (
-                <FileText size={14} />
-              )}
-              Table-tent PDF
-            </button>
-          </div>
         </div>
 
         <aside className="space-y-4">
+          {/* Edit controls card */}
           <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#FFF3E0] text-[#FF5722]">
-                <Printer size={18} />
-              </div>
-              <h2 className="text-sm font-bold text-slate-900 dark:text-white">Print tips</h2>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">Customize print</h2>
+              {hasChanges ? (
+                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
+                  Unsaved
+                </span>
+              ) : null}
             </div>
-            <ul className="mt-4 space-y-2.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-              <li>• PNG exports at 1024×1024 – ideal for Instagram and screens.</li>
-              <li>• SVG stays crisp at any size for professional printing.</li>
-              <li>• The PDF packs four table-tent cards on an A4 sheet.</li>
-              <li>• Keep a quiet zone around the code and test a scan before printing.</li>
-            </ul>
+
+            {/* Template selector */}
+            <div className="mt-4">
+              <p className="mb-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                Print Template
+              </p>
+              <div className="grid grid-cols-3 gap-2">
+                {PRINT_TEMPLATES.map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => selectTemplate(preset)}
+                    className={`rounded-lg border px-2 py-2 text-xs font-semibold transition ${
+                      templateId === preset.id
+                        ? 'border-[#FF5722] bg-[#FFF3E0] text-[#FF5722] dark:bg-[#FF5722]/15'
+                        : 'border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    {preset.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Color pickers */}
+            <div className="mt-4">
+              <div className="mb-2 flex items-center justify-between">
+                <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">Colors</p>
+                <button
+                  type="button"
+                  onClick={resetTemplateColors}
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-[#FF5722] dark:text-slate-400"
+                >
+                  <RotateCcw size={11} /> Reset default
+                </button>
+              </div>
+              <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60">
+                <label className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                    Accent
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-[11px] uppercase text-slate-400">
+                      {accentColor}
+                    </span>
+                    <input
+                      type="color"
+                      value={accentColor}
+                      onChange={(e) => setAccentColor(e.target.value)}
+                      className="h-7 w-9 cursor-pointer rounded border border-slate-200 bg-white p-0.5 dark:border-slate-600 dark:bg-slate-900"
+                    />
+                  </div>
+                </label>
+                <label className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                    Card BG
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-[11px] uppercase text-slate-400">
+                      {bgColor}
+                    </span>
+                    <input
+                      type="color"
+                      value={bgColor}
+                      onChange={(e) => setBgColor(e.target.value)}
+                      className="h-7 w-9 cursor-pointer rounded border border-slate-200 bg-white p-0.5 dark:border-slate-600 dark:bg-slate-900"
+                    />
+                  </div>
+                </label>
+                <label className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                    Text
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-[11px] uppercase text-slate-400">
+                      {textColor}
+                    </span>
+                    <input
+                      type="color"
+                      value={textColor}
+                      onChange={(e) => setTextColor(e.target.value)}
+                      className="h-7 w-9 cursor-pointer rounded border border-slate-200 bg-white p-0.5 dark:border-slate-600 dark:bg-slate-900"
+                    />
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <div className="mt-4 space-y-3">
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  Table number (optional)
+                </span>
+                <input
+                  value={table}
+                  onChange={(event) => setTable(event.target.value)}
+                  className="input"
+                  placeholder="e.g. 12"
+                />
+                <span className="mt-1 block text-[10px] text-slate-400">
+                  Adds <code>?table=…</code> to the QR target.
+                </span>
+              </label>
+
+              <label className="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2.5 dark:border-slate-700">
+                <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                  Center logo
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowLogo((value) => !value)}
+                  disabled={!logo}
+                  className={`relative h-6 w-11 rounded-full transition disabled:opacity-40 ${
+                    showLogo && logo ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'
+                  }`}
+                >
+                  <span
+                    className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition ${
+                      showLogo && logo ? 'left-[22px]' : 'left-0.5'
+                    }`}
+                  />
+                </button>
+              </label>
+            </div>
+
+            <div className="mt-5 grid gap-2">
+              <button
+                type="button"
+                onClick={exportPdf}
+                disabled={exporting !== null}
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#FF5722] px-3 py-2.5 text-xs font-semibold text-white hover:bg-[#E64A19] disabled:opacity-60"
+              >
+                {exporting === 'pdf' ? (
+                  <Loader2 size={14} className="animate-spin" />
+                ) : (
+                  <FileText size={14} />
+                )}
+                Download Table-tent PDF (A4)
+              </button>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={exportPng}
+                  disabled={exporting !== null}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-60 dark:bg-slate-800 dark:hover:bg-slate-700"
+                >
+                  {exporting === 'png' ? (
+                    <Loader2 size={14} className="animate-spin" />
+                  ) : (
+                    <FileImage size={14} />
+                  )}
+                  PNG (1024px)
+                </button>
+                <button
+                  type="button"
+                  onClick={exportSvg}
+                  disabled={exporting !== null}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                >
+                  {exporting === 'svg' ? (
+                    <Loader2 size={14} className="animate-spin" />
+                  ) : (
+                    <Download size={14} />
+                  )}
+                  SVG (Vector)
+                </button>
+              </div>
+            </div>
           </div>
 
           <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-            <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">Menu link</p>
-            <p className="mt-1 break-all text-xs text-slate-500 dark:text-slate-400">{menuUrl}</p>
-            <button
-              type="button"
-              onClick={copyLink}
-              className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-            >
-              {copied ? <Check size={13} /> : <Copy size={13} />}
-              {copied ? 'Link copied' : 'Copy link'}
-            </button>
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#FFF3E0] text-[#FF5722] dark:bg-[#FF5722]/15">
+                <Printer size={16} />
+              </div>
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">Print tips</h2>
+            </div>
+            <ul className="mt-3 space-y-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+              <li>• PNG exports at 1024×1024 – ideal for screens.</li>
+              <li>• SVG stays crisp at any size for print shops.</li>
+              <li>• PDF packs four table-tent cards on an A4 sheet.</li>
+            </ul>
           </div>
         </aside>
       </div>
