@@ -126,9 +126,9 @@ export default function QrStudio() {
 
       const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
       const cardW = 90;
-      const cardH = 120;
+      const cardH = 126;
       const gapX = 10;
-      const gapY = 12;
+      const gapY = 10;
       const startX = (210 - (cardW * 2 + gapX)) / 2;
       const startY = (297 - (cardH * 2 + gapY)) / 2;
 
@@ -137,40 +137,99 @@ export default function QrStudio() {
           const x = startX + col * (cardW + gapX);
           const y = startY + row * (cardH + gapY);
 
-          pdf.setDrawColor(190, 190, 190);
+          // Card background & dashed cut-out border
+          pdf.setFillColor(255, 255, 255);
+          pdf.setDrawColor(203, 213, 225);
           pdf.setLineDashPattern([1.5, 1.5], 0);
-          pdf.roundedRect(x, y, cardW, cardH, 4, 4);
+          pdf.roundedRect(x, y, cardW, cardH, 4, 4, 'FD');
+          pdf.setLineDashPattern([], 0);
 
-          pdf.setTextColor(20, 20, 20);
+          // Top Cibet orange header band
+          pdf.setFillColor(255, 87, 34); // #FF5722
+          pdf.roundedRect(x, y, cardW, 20, 4, 4, 'F');
+          pdf.rect(x, y + 14, cardW, 6, 'F');
+
+          // Restaurant name in header
+          pdf.setTextColor(255, 255, 255);
           pdf.setFont('helvetica', 'bold');
-          pdf.setFontSize(14);
-          pdf.text(restaurant?.name ?? 'Menu', x + cardW / 2, y + 13, {
+          pdf.setFontSize(12.5);
+          pdf.text(restaurant?.name ?? 'Menu', x + cardW / 2, y + 10.5, {
             align: 'center',
-            maxWidth: cardW - 12,
+            maxWidth: cardW - 10,
           });
-
-          const qrSize = 52;
-          pdf.addImage(dataUrl, 'PNG', x + (cardW - qrSize) / 2, y + 20, qrSize, qrSize);
-
-          pdf.setFont('helvetica', 'normal');
-          pdf.setFontSize(11);
-          pdf.setTextColor(60, 60, 60);
-          pdf.text('Scan for menu', x + cardW / 2, y + 82, { align: 'center' });
 
           if (table.trim()) {
             pdf.setFont('helvetica', 'bold');
-            pdf.setFontSize(10);
-            pdf.setTextColor(20, 20, 20);
-            pdf.text(`Table ${table.trim()}`, x + cardW / 2, y + 90, { align: 'center' });
+            pdf.setFontSize(8);
+            pdf.setTextColor(255, 237, 213);
+            pdf.text(`TABLE ${table.trim().toUpperCase()}`, x + cardW / 2, y + 16.5, {
+              align: 'center',
+            });
           }
 
+          // QR code with subtle frame
+          const qrSize = 52;
+          const qrX = x + (cardW - qrSize) / 2;
+          const qrY = y + 25;
+          pdf.setDrawColor(226, 232, 240);
+          pdf.roundedRect(qrX - 2, qrY - 2, qrSize + 4, qrSize + 4, 3, 3, 'S');
+          pdf.addImage(dataUrl, 'PNG', qrX, qrY, qrSize, qrSize);
+
+          // Call to action
+          pdf.setFont('helvetica', 'bold');
+          pdf.setFontSize(10.5);
+          pdf.setTextColor(15, 23, 42);
+          pdf.text('SCAN TO VIEW MENU', x + cardW / 2, y + 86.5, { align: 'center' });
+
           pdf.setFont('helvetica', 'normal');
-          pdf.setFontSize(7.5);
-          pdf.setTextColor(130, 130, 130);
-          pdf.text(menuUrl, x + cardW / 2, y + cardH - 8, {
+          pdf.setFontSize(7);
+          pdf.setTextColor(100, 116, 139);
+          pdf.text(menuUrl, x + cardW / 2, y + 91.5, {
             align: 'center',
-            maxWidth: cardW - 12,
+            maxWidth: cardW - 10,
           });
+
+          // Bottom Cibet Delivery watermark & store badges
+          const footerY = y + cardH - 25;
+          pdf.setFillColor(255, 243, 224); // #FFF3E0
+          pdf.roundedRect(x + 3, footerY, cardW - 6, 22, 3, 3, 'F');
+
+          pdf.setFont('helvetica', 'bold');
+          pdf.setFontSize(7.5);
+          pdf.setTextColor(255, 87, 34);
+          pdf.text('Powered by Cibet Delivery', x + cardW / 2, footerY + 5.5, {
+            align: 'center',
+          });
+
+          pdf.setFont('helvetica', 'normal');
+          pdf.setFontSize(6.5);
+          pdf.setTextColor(71, 85, 105);
+          pdf.text('Order delivery anytime on our mobile app', x + cardW / 2, footerY + 9.5, {
+            align: 'center',
+          });
+
+          // App Store & Google Play pill badges
+          const badgeW = 30;
+          const badgeH = 7.5;
+          const badgeY = footerY + 12;
+          const appStoreX = x + cardW / 2 - badgeW - 2;
+          const playStoreX = x + cardW / 2 + 2;
+
+          // App Store badge
+          pdf.setFillColor(15, 23, 42);
+          pdf.roundedRect(appStoreX, badgeY, badgeW, badgeH, 1.8, 1.8, 'F');
+          pdf.setTextColor(255, 255, 255);
+          pdf.setFont('helvetica', 'bold');
+          pdf.setFontSize(6.5);
+          pdf.text('App Store', appStoreX + badgeW / 2, badgeY + 5, { align: 'center' });
+
+          // Google Play badge
+          pdf.setFillColor(15, 23, 42);
+          pdf.roundedRect(playStoreX, badgeY, badgeW, badgeH, 1.8, 1.8, 'F');
+          pdf.setTextColor(255, 255, 255);
+          pdf.setFont('helvetica', 'bold');
+          pdf.setFontSize(6.5);
+          pdf.text('Google Play', playStoreX + badgeW / 2, badgeY + 5, { align: 'center' });
         }
       }
 
