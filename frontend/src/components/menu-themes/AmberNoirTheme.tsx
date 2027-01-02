@@ -1,4 +1,4 @@
-import { MapPin, Plus, Star } from 'lucide-react';
+import { MapPin, Star } from 'lucide-react';
 import { assetUrl } from '../../api/client';
 import type { MenuItem } from '../../types';
 import {
@@ -174,11 +174,6 @@ export default function AmberNoirTheme({
                           >
                             {formatPrice(item.price, item.currency)}
                           </span>
-                          {item.is_available ? (
-                            <span className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/[0.03] px-3 py-1.5 text-[11px] font-semibold text-white/90 transition hover:border-white/25 hover:bg-white/[0.07]">
-                              <Plus size={13} strokeWidth={2.5} /> Add
-                            </span>
-                          ) : null}
                         </div>
                       </div>
 

@@ -1,4 +1,4 @@
-import { Flame, Leaf, Plus, Star } from 'lucide-react';
+import { Flame, Leaf, Star } from 'lucide-react';
 import { assetUrl } from '../../api/client';
 import type { MenuItem } from '../../types';
 import {
@@ -6,7 +6,6 @@ import {
   formatPrice,
   itemDescription,
   itemName,
-  readableText,
   withAlpha,
   type MenuThemeProps,
 } from '../../themes/themes';
@@ -173,13 +172,6 @@ export default function EmberGrillTheme({
                             </p>
                           ) : null}
                         </div>
-
-                        <span
-                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full shadow-md transition group-hover:brightness-110"
-                          style={{ background: accent, color: readableText(accent) }}
-                        >
-                          <Plus size={20} strokeWidth={2.5} />
-                        </span>
                       </div>
                     </button>
                   </li>

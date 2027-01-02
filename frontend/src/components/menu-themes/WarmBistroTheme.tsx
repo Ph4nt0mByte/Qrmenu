@@ -1,4 +1,4 @@
-import { MapPin, Plus, Star } from 'lucide-react';
+import { MapPin, Star } from 'lucide-react';
 import { assetUrl } from '../../api/client';
 import type { MenuItem } from '../../types';
 import {
@@ -182,14 +182,6 @@ export default function WarmBistroTheme({
                             >
                               {formatPrice(item.price, item.currency)}
                             </span>
-                            {item.is_available ? (
-                              <span
-                                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full shadow-md transition group-hover:brightness-110"
-                                style={{ backgroundColor: accent, color: readableText(accent) }}
-                              >
-                                <Plus size={17} strokeWidth={2.6} />
-                              </span>
-                            ) : null}
                           </div>
                         </div>
 
