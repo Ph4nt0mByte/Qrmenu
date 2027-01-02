@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import QRCodeStyling from 'qr-code-styling';
 import type { Options } from 'qr-code-styling';
+import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
 import {
+  Camera,
   Check,
   Copy,
   Download,
@@ -16,15 +18,39 @@ import { assetUrl } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 
 type ExportKind = 'png' | 'svg' | 'pdf' | null;
+type PrintTemplateId = 'dark-luxe' | 'split-curve' | 'forest-gold';
 
-function blobToDataUrl(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(blob);
-  });
+interface TemplatePreset {
+  id: PrintTemplateId;
+  name: string;
+  bgColor: string;
+  accentColor: string;
+  textColor: string;
 }
+
+const PRINT_TEMPLATES: TemplatePreset[] = [
+  {
+    id: 'dark-luxe',
+    name: 'Dark Luxe',
+    bgColor: '#161719',
+    accentColor: '#EA580C',
+    textColor: '#F5E6D3',
+  },
+  {
+    id: 'split-curve',
+    name: 'Split Curve',
+    bgColor: '#FAF7F2',
+    accentColor: '#EA580C',
+    textColor: '#161719',
+  },
+  {
+    id: 'forest-gold',
+    name: 'Forest Gold',
+    bgColor: '#1B3B2B',
+    accentColor: '#D4AF6A',
+    textColor: '#FDF8EE',
+  },
+];
 
 function triggerDownload(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
@@ -43,33 +69,31 @@ async function rawToBlob(raw: unknown, fallbackType: string): Promise<Blob> {
   return new Blob([raw as BlobPart], { type: fallbackType });
 }
 
-function hexToRgb(hex: string): [number, number, number] {
-  const clean = hex.replace('#', '');
-  if (clean.length !== 6) return [15, 23, 42];
-  const n = Number.parseInt(clean, 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-
 export default function QrStudio() {
   const { restaurant } = useAuth();
   const containerRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+
   const [table, setTable] = useState('');
   const [showLogo, setShowLogo] = useState(true);
-  const [headerColor, setHeaderColor] = useState('#FF5722');
-  const [cardBg, setCardBg] = useState('#FFFFFF');
-  const [textColor, setTextColor] = useState('#0F172A');
+  const [templateId, setTemplateId] = useState<PrintTemplateId>('dark-luxe');
+  const [bgColor, setBgColor] = useState('#161719');
+  const [accentColor, setAccentColor] = useState('#EA580C');
+  const [textColor, setTextColor] = useState('#F5E6D3');
   const [exporting, setExporting] = useState<ExportKind>(null);
   const [copied, setCopied] = useState(false);
 
   const slug = restaurant?.slug ?? '';
-  const accent = restaurant?.accent_color || '#F59E0B';
   const logo = restaurant?.logo_url ? assetUrl(restaurant.logo_url) : '';
+  const tagline = restaurant?.tagline || 'FRESH · AUTHENTIC · LOCAL';
 
   const menuUrl = useMemo(() => {
     const origin = typeof window !== 'undefined' ? window.location.origin : '';
     const base = `${origin}/r/${slug}`;
     return table.trim() ? `${base}?table=${encodeURIComponent(table.trim())}` : base;
   }, [slug, table]);
+
+  const qrDotColor = templateId === 'forest-gold' ? '#1B3B2B' : '#161719';
 
   const buildOptions = (size: number): Partial<Options> => ({
     width: size,
@@ -80,23 +104,36 @@ export default function QrStudio() {
     imageOptions: {
       crossOrigin: 'anonymous',
       margin: 4,
-      imageSize: 0.4,
+      imageSize: 0.36,
       hideBackgroundDots: true,
     },
-    dotsOptions: { color: accent, type: 'rounded' },
-    cornersSquareOptions: { color: accent, type: 'extra-rounded' },
-    cornersDotOptions: { color: accent, type: 'dot' },
+    dotsOptions: { color: qrDotColor, type: 'rounded' },
+    cornersSquareOptions: {
+      color: templateId === 'forest-gold' ? accentColor : qrDotColor,
+      type: 'extra-rounded',
+    },
+    cornersDotOptions: {
+      color: templateId === 'forest-gold' ? accentColor : qrDotColor,
+      type: 'dot',
+    },
     backgroundOptions: { color: '#ffffff' },
     qrOptions: { errorCorrectionLevel: 'H' },
   });
 
   useEffect(() => {
     if (!containerRef.current || !slug) return;
-    const qr = new QRCodeStyling(buildOptions(280));
     containerRef.current.innerHTML = '';
+    const qr = new QRCodeStyling(buildOptions(196));
     qr.append(containerRef.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [menuUrl, accent, showLogo, logo, slug]);
+  }, [menuUrl, showLogo, logo, templateId, accentColor, slug]);
+
+  function selectTemplate(preset: TemplatePreset) {
+    setTemplateId(preset.id);
+    setBgColor(preset.bgColor);
+    setAccentColor(preset.accentColor);
+    setTextColor(preset.textColor);
+  }
 
   async function exportPng() {
     setExporting('png');
@@ -115,7 +152,7 @@ export default function QrStudio() {
   async function exportSvg() {
     setExporting('svg');
     try {
-      const qr = new QRCodeStyling({ ...buildOptions(1024), type: 'svg' });
+      const qr = new QRCodeStyling(buildOptions(1024));
       const raw = await qr.getRawData('svg');
       const blob = await rawToBlob(raw, 'image/svg+xml');
       triggerDownload(blob, `${slug || 'menu'}-qr.svg`);
@@ -127,123 +164,33 @@ export default function QrStudio() {
   }
 
   async function exportPdf() {
+    if (!cardRef.current) return;
     setExporting('pdf');
     try {
-      const qr = new QRCodeStyling(buildOptions(1024));
-      const raw = await qr.getRawData('png');
-      const blob = await rawToBlob(raw, 'image/png');
-      const dataUrl = await blobToDataUrl(blob);
+      const canvas = await html2canvas(cardRef.current, {
+        scale: 3,
+        useCORS: true,
+        backgroundColor: null,
+      });
+      const imgData = canvas.toDataURL('image/png');
 
       const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
       const cardW = 90;
-      const cardH = 126;
+      const cardH = (canvas.height / canvas.width) * cardW;
       const gapX = 10;
       const gapY = 10;
       const startX = (210 - (cardW * 2 + gapX)) / 2;
-      const startY = (297 - (cardH * 2 + gapY)) / 2;
+      const startY = Math.max(8, (297 - (cardH * 2 + gapY)) / 2);
 
       for (let row = 0; row < 2; row += 1) {
         for (let col = 0; col < 2; col += 1) {
           const x = startX + col * (cardW + gapX);
           const y = startY + row * (cardH + gapY);
-
-          const [bgR, bgG, bgB] = hexToRgb(cardBg);
-          const [hdrR, hdrG, hdrB] = hexToRgb(headerColor);
-          const [txtR, txtG, txtB] = hexToRgb(textColor);
-
-          // Card background & dashed cut-out border
-          pdf.setFillColor(bgR, bgG, bgB);
+          pdf.addImage(imgData, 'PNG', x, y, cardW, cardH);
           pdf.setDrawColor(203, 213, 225);
           pdf.setLineDashPattern([1.5, 1.5], 0);
-          pdf.roundedRect(x, y, cardW, cardH, 4, 4, 'FD');
+          pdf.rect(x, y, cardW, cardH);
           pdf.setLineDashPattern([], 0);
-
-          // Top header band
-          pdf.setFillColor(hdrR, hdrG, hdrB);
-          pdf.roundedRect(x, y, cardW, 20, 4, 4, 'F');
-          pdf.rect(x, y + 14, cardW, 6, 'F');
-
-          // Restaurant name in header
-          pdf.setTextColor(255, 255, 255);
-          pdf.setFont('helvetica', 'bold');
-          pdf.setFontSize(12.5);
-          pdf.text(restaurant?.name ?? 'Menu', x + cardW / 2, y + 10.5, {
-            align: 'center',
-            maxWidth: cardW - 10,
-          });
-
-          if (table.trim()) {
-            pdf.setFont('helvetica', 'bold');
-            pdf.setFontSize(8);
-            pdf.setTextColor(255, 237, 213);
-            pdf.text(`TABLE ${table.trim().toUpperCase()}`, x + cardW / 2, y + 16.5, {
-              align: 'center',
-            });
-          }
-
-          // QR code with subtle frame
-          const qrSize = 52;
-          const qrX = x + (cardW - qrSize) / 2;
-          const qrY = y + 25;
-          pdf.setDrawColor(226, 232, 240);
-          pdf.roundedRect(qrX - 2, qrY - 2, qrSize + 4, qrSize + 4, 3, 3, 'S');
-          pdf.addImage(dataUrl, 'PNG', qrX, qrY, qrSize, qrSize);
-
-          // Call to action
-          pdf.setFont('helvetica', 'bold');
-          pdf.setFontSize(10.5);
-          pdf.setTextColor(txtR, txtG, txtB);
-          pdf.text('SCAN TO VIEW MENU', x + cardW / 2, y + 86.5, { align: 'center' });
-
-          pdf.setFont('helvetica', 'normal');
-          pdf.setFontSize(7);
-          pdf.setTextColor(100, 116, 139);
-          pdf.text(menuUrl, x + cardW / 2, y + 91.5, {
-            align: 'center',
-            maxWidth: cardW - 10,
-          });
-
-          // Bottom Cibet Delivery watermark & store badges
-          const footerY = y + cardH - 25;
-          pdf.setFillColor(255, 243, 224); // #FFF3E0
-          pdf.roundedRect(x + 3, footerY, cardW - 6, 22, 3, 3, 'F');
-
-          pdf.setFont('helvetica', 'bold');
-          pdf.setFontSize(7.5);
-          pdf.setTextColor(255, 87, 34);
-          pdf.text('Powered by Cibet Delivery', x + cardW / 2, footerY + 5.5, {
-            align: 'center',
-          });
-
-          pdf.setFont('helvetica', 'normal');
-          pdf.setFontSize(6.5);
-          pdf.setTextColor(71, 85, 105);
-          pdf.text('Order delivery anytime on our mobile app', x + cardW / 2, footerY + 9.5, {
-            align: 'center',
-          });
-
-          // App Store & Google Play pill badges
-          const badgeW = 30;
-          const badgeH = 7.5;
-          const badgeY = footerY + 12;
-          const appStoreX = x + cardW / 2 - badgeW - 2;
-          const playStoreX = x + cardW / 2 + 2;
-
-          // App Store badge
-          pdf.setFillColor(15, 23, 42);
-          pdf.roundedRect(appStoreX, badgeY, badgeW, badgeH, 1.8, 1.8, 'F');
-          pdf.setTextColor(255, 255, 255);
-          pdf.setFont('helvetica', 'bold');
-          pdf.setFontSize(6.5);
-          pdf.text('App Store', appStoreX + badgeW / 2, badgeY + 5, { align: 'center' });
-
-          // Google Play badge
-          pdf.setFillColor(15, 23, 42);
-          pdf.roundedRect(playStoreX, badgeY, badgeW, badgeH, 1.8, 1.8, 'F');
-          pdf.setTextColor(255, 255, 255);
-          pdf.setFont('helvetica', 'bold');
-          pdf.setFontSize(6.5);
-          pdf.text('Google Play', playStoreX + badgeW / 2, badgeY + 5, { align: 'center' });
         }
       }
 
@@ -273,79 +220,276 @@ export default function QrStudio() {
     );
   }
 
+  const StoreBadges = () => (
+    <div className="mt-2 flex items-center justify-center gap-2">
+      <span className="inline-flex items-center gap-1 rounded-md border border-white/20 bg-black px-2.5 py-1 text-[9.5px] font-bold text-white">
+        App Store
+      </span>
+      <span className="inline-flex items-center gap-1 rounded-md border border-white/20 bg-black px-2.5 py-1 text-[9.5px] font-bold text-white">
+        Google Play
+      </span>
+    </div>
+  );
+
   return (
     <div>
       <div>
         <h1 className="text-xl font-bold text-slate-900 dark:text-white">QR Studio</h1>
         <p className="text-xs text-slate-500 dark:text-slate-400">
-          Generate a branded QR code for your menu and export print-ready assets.
+          Choose a table-tent template, customize colors, and export print-ready assets.
         </p>
       </div>
 
       <div className="mt-5 grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
           <div className="flex flex-col items-center">
+            {/* Live Printable Table Tent Card */}
             <div
-              className="w-full max-w-[320px] overflow-hidden rounded-2xl border border-dashed border-slate-300 shadow-md"
-              style={{ backgroundColor: cardBg }}
+              ref={cardRef}
+              className="relative w-full max-w-[330px] overflow-hidden rounded-xl shadow-lg"
+              style={{ backgroundColor: bgColor, color: textColor }}
             >
-              <div className="px-4 py-3 text-center text-white" style={{ backgroundColor: headerColor }}>
-                <p className="truncate text-sm font-bold">{restaurant.name}</p>
-                {table.trim() ? (
-                  <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-orange-100">
-                    Table {table.trim()}
-                  </p>
-                ) : null}
-              </div>
+              {templateId === 'dark-luxe' ? (
+                <>
+                  <div className="h-1.5 w-full" style={{ backgroundColor: accentColor }} />
+                  <div className="px-5 pb-4 pt-5 text-center">
+                    {logo ? (
+                      <img
+                        src={logo}
+                        alt={restaurant.name}
+                        crossOrigin="anonymous"
+                        className="mx-auto h-14 w-14 rounded-full border-2 object-cover"
+                        style={{ borderColor: accentColor }}
+                      />
+                    ) : (
+                      <div
+                        className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border-2 text-lg font-black"
+                        style={{ borderColor: accentColor, color: accentColor }}
+                      >
+                        {restaurant.name.charAt(0)}
+                      </div>
+                    )}
 
-              <div className="flex flex-col items-center px-5 pb-4 pt-4">
-                <div className="rounded-xl border border-slate-200 bg-white p-2">
-                  <div ref={containerRef} className="flex h-[220px] w-[220px] items-center justify-center" />
-                </div>
-                <p
-                  className="mt-3 text-xs font-extrabold tracking-wide"
-                  style={{ color: textColor }}
-                >
-                  SCAN TO VIEW MENU
-                </p>
-                <p className="mt-0.5 max-w-full truncate text-[10px] text-slate-500">
-                  {menuUrl}
-                </p>
+                    <h2 className="mt-2.5 text-base font-extrabold uppercase tracking-wider">
+                      {restaurant.name}
+                    </h2>
+                    <p className="mt-0.5 text-[9.5px] uppercase tracking-[0.16em] opacity-75">
+                      {tagline}
+                    </p>
 
-                <div className="mt-3 w-full rounded-xl bg-[#FFF3E0] px-3 py-2.5 text-center">
-                  <p className="text-[11px] font-bold text-[#FF5722]">Powered by Cibet Delivery</p>
-                  <p className="text-[9.5px] text-slate-600">
-                    Order delivery anytime on our mobile app
-                  </p>
-                  <div className="mt-2 flex items-center justify-center gap-2">
-                    <span className="rounded-md bg-slate-900 px-3 py-1 text-[10px] font-bold text-white">
-                      App Store
-                    </span>
-                    <span className="rounded-md bg-slate-900 px-3 py-1 text-[10px] font-bold text-white">
-                      Google Play
-                    </span>
+                    {table.trim() ? (
+                      <span
+                        className="mt-2 inline-block rounded-full px-3 py-0.5 text-[10px] font-bold uppercase text-white"
+                        style={{ backgroundColor: accentColor }}
+                      >
+                        Table {table.trim()}
+                      </span>
+                    ) : null}
+
+                    <div className="my-3 h-px w-full bg-white/10" />
+
+                    <p className="text-base font-black uppercase tracking-wide">
+                      <span style={{ color: accentColor }}>SCAN TO VIEW </span>
+                      <span>MENU</span>
+                    </p>
+                    <p className="mt-1 inline-flex items-center gap-1 text-[9.5px] uppercase tracking-wider opacity-80">
+                      <Camera size={11} /> Scan with your phone camera
+                    </p>
+
+                    <div
+                      className="mx-auto mt-3 inline-block rounded-2xl border-2 bg-white p-2.5 shadow-md"
+                      style={{ borderColor: accentColor }}
+                    >
+                      <div ref={containerRef} className="flex h-[196px] w-[196px] items-center justify-center" />
+                    </div>
+
+                    <p className="mt-3 text-[10.5px] opacity-80">
+                      Browse our full menu, prices &amp; daily specials
+                    </p>
+                  </div>
+
+                  <div className="border-t border-white/10 bg-black/30 px-4 py-3 text-center">
+                    <p className="text-[10.5px] font-extrabold uppercase tracking-wider" style={{ color: accentColor }}>
+                      Powered by Cibet Delivery
+                    </p>
+                    <p className="text-[9.5px] opacity-75">Order delivery anytime on our mobile app</p>
+                    <StoreBadges />
+                  </div>
+                </>
+              ) : null}
+
+              {templateId === 'split-curve' ? (
+                <div className="relative flex flex-col">
+                  <div className="px-5 pb-12 pt-5 text-center">
+                    {logo ? (
+                      <img
+                        src={logo}
+                        alt={restaurant.name}
+                        crossOrigin="anonymous"
+                        className="mx-auto h-14 w-14 rounded-full border border-stone-200 bg-white object-cover shadow-sm"
+                      />
+                    ) : (
+                      <div
+                        className="mx-auto flex h-14 w-14 items-center justify-center rounded-full text-lg font-black text-white"
+                        style={{ backgroundColor: accentColor }}
+                      >
+                        {restaurant.name.charAt(0)}
+                      </div>
+                    )}
+                    <h2 className="mt-2 text-base font-extrabold uppercase tracking-wider">
+                      {restaurant.name}
+                    </h2>
+                    <p className="mt-0.5 text-[9.5px] uppercase tracking-[0.14em] opacity-70">
+                      {tagline}
+                    </p>
+                    {table.trim() ? (
+                      <span
+                        className="mt-2 inline-block rounded-full px-3 py-0.5 text-[10px] font-bold uppercase text-white"
+                        style={{ backgroundColor: accentColor }}
+                      >
+                        Table {table.trim()}
+                      </span>
+                    ) : null}
+                    <p className="mt-3 text-base font-black uppercase tracking-wide">
+                      SCAN TO VIEW MENU
+                    </p>
+                  </div>
+
+                  {/* Curved dark bottom section */}
+                  <div className="relative rounded-t-[40px] bg-[#161719] px-5 pb-4 pt-2 text-center text-white">
+                    <div
+                      className="mx-auto -mt-12 inline-block rounded-2xl border-2 bg-white p-2.5 shadow-xl"
+                      style={{ borderColor: accentColor }}
+                    >
+                      <div ref={containerRef} className="flex h-[196px] w-[196px] items-center justify-center" />
+                      <p className="mt-1.5 inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-slate-800">
+                        <Camera size={10} /> Scan with your phone camera
+                      </p>
+                    </div>
+
+                    <div className="mt-3 inline-block rounded-full bg-white px-4 py-1">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider" style={{ color: accentColor }}>
+                        Powered by Cibet Delivery
+                      </span>
+                    </div>
+                    <p className="mt-1.5 text-[9.5px] text-slate-300">
+                      Order delivery anytime on our mobile app
+                    </p>
+                    <StoreBadges />
                   </div>
                 </div>
-              </div>
+              ) : null}
+
+              {templateId === 'forest-gold' ? (
+                <>
+                  <div className="px-5 pb-4 pt-5 text-center">
+                    {logo ? (
+                      <img
+                        src={logo}
+                        alt={restaurant.name}
+                        crossOrigin="anonymous"
+                        className="mx-auto h-14 w-14 rounded-full border-2 object-cover"
+                        style={{ borderColor: accentColor }}
+                      />
+                    ) : (
+                      <div
+                        className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border-2 text-lg font-black"
+                        style={{ borderColor: accentColor, color: accentColor }}
+                      >
+                        {restaurant.name.charAt(0)}
+                      </div>
+                    )}
+
+                    <h2
+                      className="mt-2.5 font-serif text-lg font-bold uppercase tracking-wider"
+                      style={{ color: accentColor }}
+                    >
+                      {restaurant.name}
+                    </h2>
+                    <p className="mt-0.5 text-[9.5px] uppercase tracking-[0.16em] opacity-80">
+                      {tagline}
+                    </p>
+                    {table.trim() ? (
+                      <span
+                        className="mt-2 inline-block rounded-full border px-3 py-0.5 text-[10px] font-bold uppercase"
+                        style={{ borderColor: accentColor, color: accentColor }}
+                      >
+                        Table {table.trim()}
+                      </span>
+                    ) : null}
+
+                    <p className="mt-3 font-serif text-base font-bold uppercase tracking-wide">
+                      SCAN TO VIEW <span style={{ color: accentColor }}>MENU</span>
+                    </p>
+                    <p className="mt-1 inline-flex items-center gap-1 text-[9.5px] uppercase tracking-wider opacity-85">
+                      <Camera size={11} style={{ color: accentColor }} /> Scan with your phone camera
+                    </p>
+
+                    <div
+                      className="mx-auto mt-3 inline-block rounded-2xl border-2 bg-white p-2.5 shadow-md"
+                      style={{ borderColor: accentColor }}
+                    >
+                      <div ref={containerRef} className="flex h-[196px] w-[196px] items-center justify-center" />
+                    </div>
+
+                    <p className="mt-3 font-serif text-[11px] italic opacity-90">
+                      View our full menu, pricing &amp; daily specials
+                    </p>
+                  </div>
+
+                  <div className="bg-[#FDF8EE] px-4 py-3 text-center text-slate-800">
+                    <p className="text-[10.5px] font-extrabold uppercase tracking-wider text-[#EA580C]">
+                      Powered by Cibet Delivery
+                    </p>
+                    <p className="text-[9.5px] text-slate-600">
+                      Order delivery anytime on our mobile app
+                    </p>
+                    <StoreBadges />
+                  </div>
+                </>
+              ) : null}
             </div>
 
-            <div className="mt-4 flex w-full max-w-sm items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+            <div className="mt-4 flex w-full max-w-sm items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-700 dark:bg-slate-800">
               <QrCode size={14} className="shrink-0 text-slate-400" />
-              <span className="flex-1 truncate text-xs text-slate-600">{menuUrl}</span>
+              <span className="flex-1 truncate text-xs text-slate-600 dark:text-slate-300">{menuUrl}</span>
               <button
                 type="button"
                 onClick={copyLink}
-                className="shrink-0 text-slate-400 hover:text-slate-700"
-                title="Copy link"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#FF5722] hover:underline"
               >
-                {copied ? <Check size={15} /> : <Copy size={15} />}
+                {copied ? <Check size={13} /> : <Copy size={13} />}
+                {copied ? 'Copied' : 'Copy'}
               </button>
             </div>
           </div>
 
-          <div className="mt-6 grid gap-4 border-t border-slate-100 pt-5 sm:grid-cols-2">
+          {/* Template selector */}
+          <div className="mt-6 border-t border-slate-100 pt-5 dark:border-slate-800">
+            <p className="mb-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+              Print Template
+            </p>
+            <div className="grid grid-cols-3 gap-2">
+              {PRINT_TEMPLATES.map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => selectTemplate(preset)}
+                  className={`rounded-lg border px-3 py-2 text-xs font-semibold transition ${
+                    templateId === preset.id
+                      ? 'border-[#FF5722] bg-[#FFF3E0] text-[#FF5722] dark:bg-[#FF5722]/15'
+                      : 'border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  {preset.name}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <label className="block">
-              <span className="mb-1.5 block text-xs font-semibold text-slate-600">
+              <span className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">
                 Table number (optional)
               </span>
               <input
@@ -359,8 +503,8 @@ export default function QrStudio() {
               </span>
             </label>
 
-            <label className="flex items-center justify-between self-end rounded-lg border border-slate-200 px-3 py-2.5">
-              <span className="text-xs font-medium text-slate-600">Center logo</span>
+            <label className="flex items-center justify-between self-end rounded-lg border border-slate-200 px-3 py-2.5 dark:border-slate-700">
+              <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Center logo</span>
               <button
                 type="button"
                 onClick={() => setShowLogo((value) => !value)}
@@ -380,11 +524,11 @@ export default function QrStudio() {
 
           <div className="mt-4 grid grid-cols-3 gap-2.5 rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60">
             <label className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">Header</span>
+              <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">Accent</span>
               <input
                 type="color"
-                value={headerColor}
-                onChange={(e) => setHeaderColor(e.target.value)}
+                value={accentColor}
+                onChange={(e) => setAccentColor(e.target.value)}
                 className="h-7 w-9 cursor-pointer rounded border border-slate-200 bg-white p-0.5"
               />
             </label>
@@ -392,8 +536,8 @@ export default function QrStudio() {
               <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">Card BG</span>
               <input
                 type="color"
-                value={cardBg}
-                onChange={(e) => setCardBg(e.target.value)}
+                value={bgColor}
+                onChange={(e) => setBgColor(e.target.value)}
                 className="h-7 w-9 cursor-pointer rounded border border-slate-200 bg-white p-0.5"
               />
             </label>
@@ -413,53 +557,53 @@ export default function QrStudio() {
               type="button"
               onClick={exportPng}
               disabled={exporting !== null}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-60 dark:bg-slate-800 dark:hover:bg-slate-700"
             >
               {exporting === 'png' ? (
                 <Loader2 size={14} className="animate-spin" />
               ) : (
                 <FileImage size={14} />
               )}
-              PNG 1024²
+              PNG (1024px)
             </button>
             <button
               type="button"
               onClick={exportSvg}
               disabled={exporting !== null}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
             >
               {exporting === 'svg' ? (
                 <Loader2 size={14} className="animate-spin" />
               ) : (
                 <Download size={14} />
               )}
-              SVG
+              SVG (Vector)
             </button>
             <button
               type="button"
               onClick={exportPdf}
               disabled={exporting !== null}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#FF5722] px-3 py-2.5 text-xs font-semibold text-white hover:bg-[#E64A19] disabled:opacity-60"
             >
               {exporting === 'pdf' ? (
                 <Loader2 size={14} className="animate-spin" />
               ) : (
                 <FileText size={14} />
               )}
-              Tent / Sticker PDF
+              Table-tent PDF
             </button>
           </div>
         </div>
 
-        <div className="space-y-4">
-          <div className="rounded-xl border border-slate-200 bg-white p-5">
-            <div className="flex items-center gap-2">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
-                <Printer size={17} />
+        <aside className="space-y-4">
+          <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#FFF3E0] text-[#FF5722]">
+                <Printer size={18} />
               </div>
-              <h2 className="text-sm font-bold text-slate-800">Print tips</h2>
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">Print tips</h2>
             </div>
-            <ul className="mt-3 space-y-2 text-xs leading-relaxed text-slate-500">
+            <ul className="mt-4 space-y-2.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
               <li>• PNG exports at 1024×1024 – ideal for Instagram and screens.</li>
               <li>• SVG stays crisp at any size for professional printing.</li>
               <li>• The PDF packs four table-tent cards on an A4 sheet.</li>
@@ -467,19 +611,19 @@ export default function QrStudio() {
             </ul>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-5">
-            <h2 className="text-sm font-bold text-slate-800">Menu link</h2>
-            <p className="mt-1 break-all text-xs text-slate-500">{menuUrl}</p>
+          <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+            <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">Menu link</p>
+            <p className="mt-1 break-all text-xs text-slate-500 dark:text-slate-400">{menuUrl}</p>
             <button
               type="button"
               onClick={copyLink}
-              className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-200"
+              className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
             >
-              {copied ? <Check size={14} /> : <Copy size={14} />}
-              {copied ? 'Copied!' : 'Copy link'}
+              {copied ? <Check size={13} /> : <Copy size={13} />}
+              {copied ? 'Link copied' : 'Copy link'}
             </button>
           </div>
-        </div>
+        </aside>
       </div>
     </div>
   );
