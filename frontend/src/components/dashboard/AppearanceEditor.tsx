@@ -67,7 +67,7 @@ export default function AppearanceEditor() {
 
   if (!restaurant || !form) {
     return (
-      <div className="flex items-center justify-center rounded-xl border border-slate-200 bg-white py-20 text-sm text-slate-400">
+      <div className="flex items-center justify-center rounded-xl border border-slate-200 bg-white py-20 text-sm text-slate-400 dark:border-slate-800 dark:bg-slate-900">
         Loading restaurant…
       </div>
     );
@@ -140,8 +140,8 @@ export default function AppearanceEditor() {
     <div>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">Appearance</h1>
-          <p className="text-xs text-slate-500">
+          <h1 className="text-xl font-bold text-slate-900 dark:text-white">Appearance</h1>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             Choose a theme, tune your accent and preview it live on mobile.
           </p>
         </div>
@@ -149,7 +149,7 @@ export default function AppearanceEditor() {
           type="button"
           onClick={handleSave}
           disabled={saving}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-60"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[#FF5722] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#E64A19] disabled:opacity-60"
         >
           {saving ? <Loader2 size={15} className="animate-spin" /> : saved ? <Check size={15} /> : <Save size={15} />}
           {saving ? 'Saving…' : saved ? 'Saved' : 'Save changes'}
@@ -157,15 +157,15 @@ export default function AppearanceEditor() {
       </div>
 
       {error ? (
-        <div className="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-medium text-red-600">
+        <div className="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-medium text-red-600 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-400">
           {error}
         </div>
       ) : null}
 
       <div className="mt-5 grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-5">
-          <section className="rounded-xl border border-slate-200 bg-white p-4">
-            <h2 className="text-sm font-bold text-slate-800">Theme</h2>
+          <section className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+            <h2 className="text-sm font-bold text-slate-800 dark:text-white">Theme</h2>
             <p className="text-xs text-slate-400">Pick the look that fits your restaurant.</p>
             <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
               {THEMES.map((theme) => {
@@ -177,26 +177,28 @@ export default function AppearanceEditor() {
                     onClick={() => update('theme_id', theme.id)}
                     className={`rounded-xl border-2 p-3 text-left transition ${
                       active
-                        ? 'border-slate-900 bg-slate-50'
-                        : 'border-slate-200 hover:border-slate-300'
+                        ? 'border-[#FF5722] bg-[#FFF3E0]/60 dark:bg-[#FF5722]/10'
+                        : 'border-slate-200 hover:border-slate-300 dark:border-slate-700/80 dark:bg-slate-800/40 dark:hover:border-slate-600'
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-sm font-semibold text-slate-800">{theme.name}</span>
+                      <span className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+                        {theme.name}
+                      </span>
                       {active ? (
-                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-slate-900 text-white">
+                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#FF5722] text-white">
                           <Check size={12} />
                         </span>
                       ) : null}
                     </div>
-                    <p className="mt-0.5 line-clamp-2 text-[11px] text-slate-400">
+                    <p className="mt-0.5 line-clamp-2 text-[11px] text-slate-500 dark:text-slate-400">
                       {theme.description}
                     </p>
                     <div className="mt-2 flex gap-1">
                       {theme.swatches.map((color) => (
                         <span
                           key={color}
-                          className="h-4 w-4 rounded-full border border-black/5"
+                          className="h-4 w-4 rounded-full border border-black/10 dark:border-white/15"
                           style={{ background: color }}
                         />
                       ))}
@@ -207,11 +209,11 @@ export default function AppearanceEditor() {
             </div>
           </section>
 
-          <section className="rounded-xl border border-slate-200 bg-white p-4">
-            <h2 className="text-sm font-bold text-slate-800">Brand</h2>
+          <section className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+            <h2 className="text-sm font-bold text-slate-800 dark:text-white">Brand</h2>
             <div className="mt-3 grid gap-4 sm:grid-cols-2">
               <div>
-                <p className="mb-1.5 text-xs font-semibold text-slate-600">Logo</p>
+                <p className="mb-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">Logo</p>
                 <div className="flex items-center gap-3">
                   {form.logo_url ? (
                     <img
@@ -220,7 +222,7 @@ export default function AppearanceEditor() {
                       className="h-14 w-14 rounded-xl object-cover"
                     />
                   ) : (
-                    <div className="flex h-14 w-14 items-center justify-center rounded-xl border border-dashed border-slate-300 text-slate-300">
+                    <div className="flex h-14 w-14 items-center justify-center rounded-xl border border-dashed border-slate-300 text-slate-300 dark:border-slate-700 dark:text-slate-600">
                       <ImageIcon size={20} />
                     </div>
                   )}
@@ -235,7 +237,7 @@ export default function AppearanceEditor() {
                     type="button"
                     onClick={() => logoRef.current?.click()}
                     disabled={uploading === 'logo'}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
                   >
                     {uploading === 'logo' ? (
                       <Loader2 size={13} className="animate-spin" />
@@ -247,7 +249,9 @@ export default function AppearanceEditor() {
                 </div>
               </div>
               <div>
-                <p className="mb-1.5 text-xs font-semibold text-slate-600">Cover image</p>
+                <p className="mb-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  Cover image
+                </p>
                 <div className="flex items-center gap-3">
                   {form.cover_url ? (
                     <img
@@ -256,7 +260,7 @@ export default function AppearanceEditor() {
                       className="h-14 w-24 rounded-xl object-cover"
                     />
                   ) : (
-                    <div className="flex h-14 w-24 items-center justify-center rounded-xl border border-dashed border-slate-300 text-slate-300">
+                    <div className="flex h-14 w-24 items-center justify-center rounded-xl border border-dashed border-slate-300 text-slate-300 dark:border-slate-700 dark:text-slate-600">
                       <ImageIcon size={20} />
                     </div>
                   )}
@@ -271,7 +275,7 @@ export default function AppearanceEditor() {
                     type="button"
                     onClick={() => coverRef.current?.click()}
                     disabled={uploading === 'cover'}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
                   >
                     {uploading === 'cover' ? (
                       <Loader2 size={13} className="animate-spin" />
@@ -285,13 +289,15 @@ export default function AppearanceEditor() {
             </div>
 
             <div className="mt-4">
-              <p className="mb-1.5 text-xs font-semibold text-slate-600">Accent color</p>
+              <p className="mb-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                Accent color
+              </p>
               <div className="flex flex-wrap items-center gap-2">
                 <input
                   type="color"
                   value={form.accent_color}
                   onChange={(event) => update('accent_color', event.target.value)}
-                  className="h-10 w-12 cursor-pointer rounded-lg border border-slate-200 bg-white p-1"
+                  className="h-10 w-12 cursor-pointer rounded-lg border border-slate-200 bg-white p-1 dark:border-slate-700 dark:bg-slate-800"
                 />
                 <input
                   value={form.accent_color}
@@ -306,8 +312,8 @@ export default function AppearanceEditor() {
                       onClick={() => update('accent_color', color)}
                       className={`h-7 w-7 rounded-full border-2 ${
                         form.accent_color.toLowerCase() === color.toLowerCase()
-                          ? 'border-slate-900'
-                          : 'border-white shadow'
+                          ? 'border-slate-900 dark:border-white'
+                          : 'border-white shadow dark:border-slate-800'
                       }`}
                       style={{ background: color }}
                       title={color}
@@ -319,7 +325,7 @@ export default function AppearanceEditor() {
 
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <label className="block">
-                <span className="mb-1.5 block text-xs font-semibold text-slate-600">
+                <span className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">
                   Restaurant name
                 </span>
                 <input
@@ -329,7 +335,9 @@ export default function AppearanceEditor() {
                 />
               </label>
               <label className="block">
-                <span className="mb-1.5 block text-xs font-semibold text-slate-600">Tagline</span>
+                <span className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  Tagline
+                </span>
                 <input
                   value={form.tagline}
                   onChange={(event) => update('tagline', event.target.value)}
@@ -339,7 +347,7 @@ export default function AppearanceEditor() {
             </div>
 
             <label className="mt-3 block">
-              <span className="mb-1.5 block text-xs font-semibold text-slate-600">
+              <span className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">
                 Default language
               </span>
               <select
@@ -356,11 +364,13 @@ export default function AppearanceEditor() {
             </label>
           </section>
 
-          <section className="rounded-xl border border-slate-200 bg-white p-4">
-            <h2 className="text-sm font-bold text-slate-800">Contact & Guest Wi-Fi</h2>
+          <section className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+            <h2 className="text-sm font-bold text-slate-800 dark:text-white">
+              Contact & Guest Wi-Fi
+            </h2>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <label className="block">
-                <span className="mb-1.5 flex items-center gap-1 text-xs font-semibold text-slate-600">
+                <span className="mb-1.5 flex items-center gap-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
                   <Phone size={12} /> Phone
                 </span>
                 <input
@@ -370,7 +380,7 @@ export default function AppearanceEditor() {
                 />
               </label>
               <label className="block">
-                <span className="mb-1.5 flex items-center gap-1 text-xs font-semibold text-slate-600">
+                <span className="mb-1.5 flex items-center gap-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
                   <MapPin size={12} /> Address
                 </span>
                 <input
@@ -380,7 +390,7 @@ export default function AppearanceEditor() {
                 />
               </label>
               <label className="block">
-                <span className="mb-1.5 flex items-center gap-1 text-xs font-semibold text-slate-600">
+                <span className="mb-1.5 flex items-center gap-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
                   <Wifi size={12} /> Wi-Fi network
                 </span>
                 <input
@@ -391,7 +401,7 @@ export default function AppearanceEditor() {
                 />
               </label>
               <label className="block">
-                <span className="mb-1.5 flex items-center gap-1 text-xs font-semibold text-slate-600">
+                <span className="mb-1.5 flex items-center gap-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
                   <Wifi size={12} /> Wi-Fi password
                 </span>
                 <input
@@ -403,7 +413,7 @@ export default function AppearanceEditor() {
               </label>
             </div>
             <label className="mt-3 block">
-              <span className="mb-1.5 block text-xs font-semibold text-slate-600">
+              <span className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">
                 Delivery URL (adds an “Order Delivery” button)
               </span>
               <input

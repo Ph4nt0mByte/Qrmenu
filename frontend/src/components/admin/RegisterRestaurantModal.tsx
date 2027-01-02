@@ -168,28 +168,32 @@ export default function RegisterRestaurantModal({ open, restaurant, onClose, onS
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/60 p-3 backdrop-blur-sm sm:items-center">
-      <div className="relative my-4 w-full max-w-xl rounded-2xl bg-white shadow-2xl animate-fade-in">
-        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3">
+      <div className="relative my-4 w-full max-w-xl rounded-2xl bg-white shadow-2xl animate-fade-in dark:bg-slate-900">
+        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3 dark:border-slate-800">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-900 text-amber-400">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#FF5722] text-white">
               <Store size={16} />
             </div>
             <div>
-              <h2 className="text-sm font-bold text-slate-900">
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">
                 {editing ? 'Edit restaurant' : 'Register restaurant'}
               </h2>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
                 {editing ? 'Update profile & access' : 'Create restaurant and merchant login'}
               </p>
             </div>
           </div>
-          <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-700">
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+          >
             <X size={18} />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-3 px-5 py-4">
-          <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+          <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-700 dark:bg-slate-800/60">
             {form.logo_url ? (
               <img
                 src={assetUrl(form.logo_url)}
@@ -197,12 +201,14 @@ export default function RegisterRestaurantModal({ open, restaurant, onClose, onS
                 className="h-10 w-10 rounded-lg object-cover"
               />
             ) : (
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-200 text-slate-500">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-200 text-slate-500 dark:bg-slate-700 dark:text-slate-400">
                 <ImageIcon size={18} />
               </div>
             )}
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-semibold text-slate-700">Restaurant logo</p>
+              <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                Restaurant logo
+              </p>
               <p className="truncate text-[11px] text-slate-400">
                 {form.logo_url ? 'Logo uploaded' : 'Optional — converted to WebP'}
               </p>
@@ -218,7 +224,7 @@ export default function RegisterRestaurantModal({ open, restaurant, onClose, onS
               type="button"
               disabled={uploadingLogo}
               onClick={() => logoInputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-60 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
             >
               {uploadingLogo ? <Loader2 size={13} className="animate-spin" /> : <Upload size={13} />}
               Upload
@@ -247,15 +253,15 @@ export default function RegisterRestaurantModal({ open, restaurant, onClose, onS
               />
             </Field>
             <Field label="Phone" required={!editing} hint={!editing ? 'Used for login' : undefined}>
-              <div className="flex items-center overflow-hidden rounded-lg border border-slate-200 focus-within:border-amber-400 focus-within:ring-2 focus-within:ring-amber-100">
-                <span className="select-none border-r border-slate-200 bg-slate-100 px-2.5 py-2 text-xs font-semibold text-slate-600">
+              <div className="flex items-center overflow-hidden rounded-lg border border-slate-200 focus-within:border-[#FF5722] focus-within:ring-2 focus-within:ring-[#FF5722]/20 dark:border-slate-700 dark:bg-slate-900">
+                <span className="select-none border-r border-slate-200 bg-slate-100 px-2.5 py-2 text-xs font-semibold text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
                   +251
                 </span>
                 <input
                   required={!editing}
                   value={form.phone}
                   onChange={(event) => update('phone', event.target.value.replace(/[^\d\s-]/g, ''))}
-                  className="w-full bg-transparent px-2.5 py-2 text-sm outline-none"
+                  className="w-full bg-transparent px-2.5 py-2 text-sm outline-none dark:text-slate-100"
                   placeholder="91 234 5678"
                 />
               </div>
@@ -311,8 +317,8 @@ export default function RegisterRestaurantModal({ open, restaurant, onClose, onS
           </div>
 
           {!editing ? (
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-              <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60">
+              <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
                 <UserRound size={14} /> Merchant login
               </div>
               <div className="grid gap-2.5 sm:grid-cols-2">
@@ -341,7 +347,7 @@ export default function RegisterRestaurantModal({ open, restaurant, onClose, onS
                         update('merchantPassword', randomPassword());
                         setShowPassword(true);
                       }}
-                      className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                      className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                     >
                       <Sparkles size={13} /> Gen
                     </button>
@@ -350,33 +356,37 @@ export default function RegisterRestaurantModal({ open, restaurant, onClose, onS
               </div>
             </div>
           ) : (
-            <label className="flex items-center justify-between rounded-xl border border-slate-200 px-3.5 py-2.5">
-              <span className="text-sm font-medium text-slate-700">Restaurant is active</span>
+            <label className="flex items-center justify-between rounded-xl border border-slate-200 px-3.5 py-2.5 dark:border-slate-700">
+              <span className="text-sm font-medium text-slate-700 dark:text-slate-200">
+                Restaurant is active
+              </span>
               <input
                 type="checkbox"
                 checked={form.is_active}
                 onChange={(event) => update('is_active', event.target.checked)}
-                className="h-4 w-4 rounded border-slate-300 text-amber-500 focus:ring-amber-400"
+                className="h-4 w-4 rounded border-slate-300 text-[#FF5722] focus:ring-[#FF5722]"
               />
             </label>
           )}
 
           {error ? (
-            <p className="rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-600">{error}</p>
+            <p className="rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-600 dark:bg-red-950/40 dark:text-red-400">
+              {error}
+            </p>
           ) : null}
 
-          <div className="flex items-center justify-end gap-2.5 border-t border-slate-100 pt-3">
+          <div className="flex items-center justify-end gap-2.5 border-t border-slate-100 pt-3 dark:border-slate-800">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg px-3.5 py-1.5 text-sm font-semibold text-slate-600 hover:bg-slate-100"
+              className="rounded-lg px-3.5 py-1.5 text-sm font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-1.5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-lg bg-[#FF5722] px-4 py-1.5 text-sm font-semibold text-white transition hover:bg-[#E64A19] disabled:opacity-60"
             >
               {submitting ? <Loader2 size={14} className="animate-spin" /> : null}
               {editing ? 'Save changes' : 'Create restaurant'}
@@ -401,7 +411,7 @@ function Field({
 }) {
   return (
     <label className="block">
-      <span className="mb-1 flex items-center gap-1 text-xs font-semibold text-slate-600">
+      <span className="mb-1 flex items-center gap-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
         {label}
         {required ? <span className="text-red-500">*</span> : null}
         {hint ? <span className="ml-auto text-[10px] font-normal text-slate-400">{hint}</span> : null}

@@ -190,15 +190,19 @@ export default function ItemDrawer({
         onClick={onClose}
         className="absolute inset-0 bg-slate-900/50 backdrop-blur-sm"
       />
-      <div className="relative z-10 flex h-full w-full max-w-md flex-col bg-white shadow-2xl animate-slide-up sm:animate-fade-in">
-        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+      <div className="relative z-10 flex h-full w-full max-w-md flex-col bg-white shadow-2xl animate-slide-up dark:bg-slate-900 sm:animate-fade-in">
+        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-slate-800">
           <div>
-            <h2 className="text-base font-bold text-slate-900">
+            <h2 className="text-base font-bold text-slate-900 dark:text-white">
               {editing ? 'Edit dish' : 'Add dish'}
             </h2>
             <p className="text-xs text-slate-400">English, Amharic & Afaan Oromoo</p>
           </div>
-          <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-700">
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+          >
             <X size={20} />
           </button>
         </div>
@@ -206,7 +210,9 @@ export default function ItemDrawer({
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
           <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
             <label className="block">
-              <span className="mb-1.5 block text-xs font-semibold text-slate-600">Category</span>
+              <span className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">
+                Category
+              </span>
               <select
                 value={form.category_id}
                 onChange={(event) => update('category_id', event.target.value)}
@@ -225,7 +231,9 @@ export default function ItemDrawer({
             </label>
 
             <div>
-              <p className="mb-1.5 text-xs font-semibold text-slate-600">Dish name</p>
+              <p className="mb-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                Dish name
+              </p>
               <div className="grid gap-2 sm:grid-cols-3">
                 <LangInput label="EN" value={form.name_en} onChange={(v) => update('name_en', v)} required />
                 <LangInput label="AM" value={form.name_am} onChange={(v) => update('name_am', v)} />
@@ -234,7 +242,9 @@ export default function ItemDrawer({
             </div>
 
             <div>
-              <p className="mb-1.5 text-xs font-semibold text-slate-600">Description</p>
+              <p className="mb-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                Description
+              </p>
               <div className="grid gap-2">
                 <LangTextarea label="EN" value={form.description_en} onChange={(v) => update('description_en', v)} />
                 <LangTextarea label="AM" value={form.description_am} onChange={(v) => update('description_am', v)} />
@@ -244,7 +254,9 @@ export default function ItemDrawer({
 
             <div className="grid grid-cols-2 gap-3">
               <label className="block">
-                <span className="mb-1.5 block text-xs font-semibold text-slate-600">Price</span>
+                <span className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  Price
+                </span>
                 <input
                   type="number"
                   min={0}
@@ -257,7 +269,9 @@ export default function ItemDrawer({
                 />
               </label>
               <label className="block">
-                <span className="mb-1.5 block text-xs font-semibold text-slate-600">Currency</span>
+                <span className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  Currency
+                </span>
                 <input
                   value={form.currency}
                   onChange={(event) => update('currency', event.target.value.toUpperCase())}
@@ -268,7 +282,9 @@ export default function ItemDrawer({
             </div>
 
             <div>
-              <p className="mb-1.5 text-xs font-semibold text-slate-600">Photo</p>
+              <p className="mb-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                Photo
+              </p>
               <div className="flex items-center gap-3">
                 {form.image_url ? (
                   <div className="relative">
@@ -286,7 +302,7 @@ export default function ItemDrawer({
                     </button>
                   </div>
                 ) : (
-                  <div className="flex h-20 w-20 items-center justify-center rounded-xl border border-dashed border-slate-300 text-slate-300">
+                  <div className="flex h-20 w-20 items-center justify-center rounded-xl border border-dashed border-slate-300 text-slate-300 dark:border-slate-700 dark:text-slate-600">
                     <ImagePlus size={22} />
                   </div>
                 )}
@@ -302,7 +318,7 @@ export default function ItemDrawer({
                     type="button"
                     onClick={() => fileRef.current?.click()}
                     disabled={uploading}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-60"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
                   >
                     {uploading ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
                     {uploading ? 'Uploading…' : 'Upload image'}
@@ -313,52 +329,54 @@ export default function ItemDrawer({
             </div>
 
             <div>
-              <p className="mb-1.5 text-xs font-semibold text-slate-600">Tags</p>
+              <p className="mb-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                Tags
+              </p>
               <div className="grid grid-cols-2 gap-2">
                 <Toggle
                   active={form.is_fasting}
                   onClick={() => update('is_fasting', !form.is_fasting)}
                   icon={<Leaf size={14} />}
                   label="Fasting"
-                  activeClass="border-emerald-300 bg-emerald-50 text-emerald-700"
+                  activeClass="border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"
                 />
                 <Toggle
                   active={form.is_spicy}
                   onClick={() => update('is_spicy', !form.is_spicy)}
                   icon={<Flame size={14} />}
                   label="Spicy"
-                  activeClass="border-red-300 bg-red-50 text-red-600"
+                  activeClass="border-red-300 bg-red-50 text-red-600 dark:border-red-700 dark:bg-red-950/50 dark:text-red-300"
                 />
                 <Toggle
                   active={form.is_popular}
                   onClick={() => update('is_popular', !form.is_popular)}
                   icon={<Star size={14} />}
                   label="Popular"
-                  activeClass="border-amber-300 bg-amber-50 text-amber-700"
+                  activeClass="border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-300"
                 />
                 <Toggle
                   active={form.is_available}
                   onClick={() => update('is_available', !form.is_available)}
                   icon={<UtensilsIcon />}
                   label="Available"
-                  activeClass="border-indigo-300 bg-indigo-50 text-indigo-700"
+                  activeClass="border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300"
                 />
               </div>
             </div>
 
             {error ? (
-              <p className="rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-600">
+              <p className="rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-600 dark:bg-red-950/40 dark:text-red-400">
                 {error}
               </p>
             ) : null}
           </div>
 
-          <div className="flex items-center gap-2 border-t border-slate-100 px-5 py-4">
+          <div className="flex items-center gap-2 border-t border-slate-100 px-5 py-4 dark:border-slate-800">
             {editing ? (
               <button
                 type="button"
                 onClick={handleDelete}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-red-100 px-3 py-2 text-xs font-semibold text-red-500 hover:bg-red-50"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-red-100 px-3 py-2 text-xs font-semibold text-red-500 hover:bg-red-50 dark:border-red-900/50 dark:text-red-400 dark:hover:bg-red-950/40"
               >
                 <Trash2 size={14} /> Delete
               </button>
@@ -367,14 +385,14 @@ export default function ItemDrawer({
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100"
+                className="rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={submitting || categories.length === 0}
-                className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded-lg bg-[#FF5722] px-4 py-2 text-xs font-semibold text-white hover:bg-[#E64A19] disabled:opacity-60"
               >
                 {submitting ? <Loader2 size={14} className="animate-spin" /> : null}
                 {editing ? 'Save dish' : 'Add dish'}
@@ -463,7 +481,7 @@ function Toggle({
       type="button"
       onClick={onClick}
       className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition ${
-        active ? activeClass : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'
+        active ? activeClass : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700'
       }`}
     >
       {icon}

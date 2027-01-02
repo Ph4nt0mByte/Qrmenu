@@ -169,7 +169,7 @@ export default function MenuManager() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-slate-900 dark:text-white">Menu</h1>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             Organise categories and dishes. Changes go live instantly.
           </p>
         </div>
@@ -177,7 +177,7 @@ export default function MenuManager() {
           <button
             type="button"
             onClick={() => setCategoryModal({ open: true, editing: null })}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           >
             <Plus size={15} /> Add category
           </button>
@@ -191,7 +191,7 @@ export default function MenuManager() {
               })
             }
             disabled={categories.length === 0}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#FF5722] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#E64A19] disabled:opacity-50"
           >
             <Plus size={15} /> Add dish
           </button>
@@ -199,7 +199,7 @@ export default function MenuManager() {
       </div>
 
       {notice ? (
-        <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-medium text-amber-800">
+        <div className="mt-4 rounded-lg border border-orange-200 bg-orange-50 px-4 py-2.5 text-xs font-medium text-orange-800 dark:border-orange-900/50 dark:bg-orange-950/40 dark:text-orange-300">
           {notice}
         </div>
       ) : null}
@@ -207,34 +207,39 @@ export default function MenuManager() {
       {loading ? (
         <div className="mt-6 space-y-3">
           {[0, 1, 2].map((n) => (
-            <div key={n} className="h-28 animate-pulse rounded-xl border border-slate-200 bg-white" />
+            <div
+              key={n}
+              className="h-28 animate-pulse rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
+            />
           ))}
         </div>
       ) : error ? (
-        <div className="mt-6 rounded-xl border border-red-200 bg-red-50 px-4 py-6 text-center text-sm text-red-600">
+        <div className="mt-6 rounded-xl border border-red-200 bg-red-50 px-4 py-6 text-center text-sm text-red-600 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-400">
           {error}
           <button type="button" onClick={load} className="ml-2 font-semibold underline">
             Retry
           </button>
         </div>
       ) : categories.length === 0 ? (
-        <div className="mt-6 rounded-xl border border-dashed border-slate-300 bg-white px-4 py-16 text-center">
-          <UtensilsCrossed size={30} className="mx-auto text-slate-300" />
-          <p className="mt-3 text-sm font-semibold text-slate-600">Your menu is empty</p>
+        <div className="mt-6 rounded-xl border border-dashed border-slate-300 bg-white px-4 py-16 text-center dark:border-slate-700 dark:bg-slate-900">
+          <UtensilsCrossed size={30} className="mx-auto text-slate-300 dark:text-slate-600" />
+          <p className="mt-3 text-sm font-semibold text-slate-600 dark:text-slate-300">
+            Your menu is empty
+          </p>
           <p className="mt-1 text-xs text-slate-400">
             Start by adding a category like “Starters” or “Main dishes”.
           </p>
           <button
             type="button"
             onClick={() => setCategoryModal({ open: true, editing: null })}
-            className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white"
+            className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-[#FF5722] px-4 py-2 text-xs font-semibold text-white hover:bg-[#E64A19]"
           >
             <Plus size={14} /> Add your first category
           </button>
         </div>
       ) : (
         <>
-          <p className="mt-4 flex items-start gap-1.5 text-[11px] text-slate-500">
+          <p className="mt-4 flex items-start gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
             <CornerDownLeft size={12} className="mt-0.5 shrink-0" />
             Type a category&apos;s target position number and press Enter to swap the two
             categories. The arrows still move a category one step.
@@ -313,13 +318,13 @@ export default function MenuManager() {
                       }}
                       placeholder={`1-${grouped.length}`}
                       aria-label={`Move ${category.name_en} to position`}
-                      className="w-12 rounded-md border-0 bg-white px-1 py-0.5 text-center text-xs font-semibold text-slate-700 outline-none ring-1 ring-slate-200 focus:ring-2 focus:ring-amber-400"
+                      className="w-12 rounded-md border-0 bg-white px-1 py-0.5 text-center text-xs font-semibold text-slate-700 outline-none ring-1 ring-slate-200 focus:ring-2 focus:ring-[#FF5722] dark:bg-slate-900 dark:text-slate-100 dark:ring-slate-700"
                     />
                     <button
                       type="button"
                       onClick={() => void moveCategoryToPosition(category.id, index)}
                       title="Move to this position (Enter)"
-                      className="flex h-5 w-5 items-center justify-center rounded text-slate-400 hover:bg-white hover:text-slate-700"
+                      className="flex h-5 w-5 items-center justify-center rounded text-slate-400 hover:bg-white hover:text-slate-700 dark:hover:bg-slate-700 dark:hover:text-slate-100"
                     >
                       <CornerDownLeft size={12} />
                     </button>
@@ -328,7 +333,7 @@ export default function MenuManager() {
                     type="button"
                     onClick={() => toggleCategoryVisibility(category)}
                     title={category.is_visible ? 'Hide category' : 'Show category'}
-                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50"
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
                   >
                     {category.is_visible ? <Eye size={14} /> : <EyeOff size={14} />}
                   </button>
@@ -336,7 +341,7 @@ export default function MenuManager() {
                     type="button"
                     onClick={() => setCategoryModal({ open: true, editing: category })}
                     title="Edit category"
-                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50"
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
                   >
                     <Pencil size={14} />
                   </button>
@@ -344,7 +349,7 @@ export default function MenuManager() {
                     type="button"
                     onClick={() => deleteCategory(category)}
                     title="Delete category"
-                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-red-100 text-red-500 hover:bg-red-50"
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-red-100 text-red-500 hover:bg-red-50 dark:border-red-900/50 dark:text-red-400 dark:hover:bg-red-950/40"
                   >
                     <Trash2 size={14} />
                   </button>
@@ -353,7 +358,7 @@ export default function MenuManager() {
                     onClick={() =>
                       setItemDrawer({ open: true, item: null, categoryId: category.id })
                     }
-                    className="ml-1 inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-50"
+                    className="ml-1 inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
                   >
                     <Plus size={13} /> Dish
                   </button>
@@ -365,7 +370,7 @@ export default function MenuManager() {
                   No dishes in this category yet.
                 </p>
               ) : (
-                <ul className="divide-y divide-slate-100">
+                <ul className="divide-y divide-slate-100 dark:divide-slate-800">
                   {catItems.map((item) => (
                     <li key={item.id} className="flex items-center gap-3 px-4 py-3">
                       {item.image_url ? (
@@ -375,7 +380,7 @@ export default function MenuManager() {
                           className="h-12 w-12 shrink-0 rounded-lg object-cover"
                         />
                       ) : (
-                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-sm font-bold text-slate-400">
+                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-sm font-bold text-slate-400 dark:bg-slate-800 dark:text-slate-500">
                           {item.name_en.charAt(0)}
                         </div>
                       )}
@@ -389,16 +394,16 @@ export default function MenuManager() {
                           ) : null}
                         </div>
                         <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[10px] text-slate-400">
-                          <span className="font-semibold text-slate-600">
+                          <span className="font-semibold text-slate-600 dark:text-slate-300">
                             {item.currency} {Number(item.price).toFixed(2)}
                           </span>
                           {item.is_fasting ? (
-                            <span className="inline-flex items-center gap-0.5 text-emerald-600">
+                            <span className="inline-flex items-center gap-0.5 text-emerald-600 dark:text-emerald-400">
                               <Leaf size={9} /> Fasting
                             </span>
                           ) : null}
                           {item.is_spicy ? (
-                            <span className="inline-flex items-center gap-0.5 text-red-500">
+                            <span className="inline-flex items-center gap-0.5 text-red-500 dark:text-red-400">
                               <Flame size={9} /> Spicy
                             </span>
                           ) : null}
@@ -411,7 +416,7 @@ export default function MenuManager() {
                           onClick={() => toggleAvailability(item)}
                           title={item.is_available ? 'Mark sold out' : 'Mark available'}
                           className={`relative h-6 w-11 shrink-0 rounded-full transition ${
-                            item.is_available ? 'bg-emerald-500' : 'bg-slate-300'
+                            item.is_available ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'
                           }`}
                         >
                           <span
@@ -425,7 +430,7 @@ export default function MenuManager() {
                           onClick={() =>
                             setItemDrawer({ open: true, item, categoryId: item.category_id })
                           }
-                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50"
+                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
                           title="Edit dish"
                         >
                           <Pencil size={14} />
@@ -518,7 +523,7 @@ function CategoryModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl animate-fade-in"
+        className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl animate-fade-in dark:border dark:border-slate-800 dark:bg-slate-900"
       >
         <h2 className="text-base font-bold text-slate-900 dark:text-white">
           {editing ? 'Edit category' : 'New category'}
@@ -561,21 +566,23 @@ function CategoryModal({
               placeholder="Nyaata guddaa"
             />
           </label>
-          <label className="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2">
-            <span className="text-xs font-medium text-slate-600">Visible on public menu</span>
+          <label className="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 dark:border-slate-700">
+            <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+              Visible on public menu
+            </span>
             <input
               type="checkbox"
               checked={form.is_visible}
               onChange={(event) =>
                 setForm((prev) => ({ ...prev, is_visible: event.target.checked }))
               }
-              className="h-4 w-4 rounded border-slate-300 text-amber-500 focus:ring-amber-400"
+              className="h-4 w-4 rounded border-slate-300 text-[#FF5722] focus:ring-[#FF5722]"
             />
           </label>
         </div>
 
         {error ? (
-          <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-600">
+          <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-600 dark:bg-red-950/40 dark:text-red-400">
             {error}
           </p>
         ) : null}
@@ -584,14 +591,14 @@ function CategoryModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100"
+            className="rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#FF5722] px-4 py-2 text-xs font-semibold text-white hover:bg-[#E64A19] disabled:opacity-60"
           >
             {submitting ? <Loader2 size={13} className="animate-spin" /> : null}
             Save

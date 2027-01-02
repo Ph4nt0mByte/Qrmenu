@@ -43,7 +43,7 @@ function DeliveryBadge({ id }: { id: string | null }) {
   }
   return (
     <span
-      className="inline-flex max-w-[9rem] items-center truncate rounded-md bg-indigo-50 px-2 py-1 font-mono text-[10px] text-indigo-600"
+      className="inline-flex max-w-[9rem] items-center truncate rounded-md bg-indigo-50 px-2 py-1 font-mono text-[10px] text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-300"
       title={id}
     >
       {id.slice(0, 8)}…
@@ -69,8 +69,8 @@ function ActionIcon({
       onClick={onClick}
       className={`flex h-8 w-8 items-center justify-center rounded-lg border transition ${
         danger
-          ? 'border-red-100 text-red-500 hover:bg-red-50'
-          : 'border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-800'
+          ? 'border-red-100 text-red-500 hover:bg-red-50 dark:border-red-900/50 dark:text-red-400 dark:hover:bg-red-950/40'
+          : 'border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-800 dark:border-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100'
       }`}
     >
       {children}
@@ -88,9 +88,9 @@ export default function RestaurantTable({
   return (
     <>
       {/* Desktop table */}
-      <div className="hidden overflow-hidden rounded-xl border border-slate-200 bg-white lg:block">
+      <div className="hidden overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 lg:block">
         <table className="w-full text-left text-sm">
-          <thead className="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500">
+          <thead className="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500 dark:bg-slate-800/60 dark:text-slate-400">
             <tr>
               <th className="px-4 py-3 font-semibold">Restaurant</th>
               <th className="px-4 py-3 font-semibold">Status</th>
@@ -100,18 +100,20 @@ export default function RestaurantTable({
               <th className="px-4 py-3 text-right font-semibold">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
             {restaurants.map((restaurant) => (
-              <tr key={restaurant.id} className="hover:bg-slate-50/60">
+              <tr key={restaurant.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-3">
                     <Logo restaurant={restaurant} />
                     <div className="min-w-0">
-                      <p className="truncate font-semibold text-slate-800">{restaurant.name}</p>
+                      <p className="truncate font-semibold text-slate-800 dark:text-slate-100">
+                        {restaurant.name}
+                      </p>
                       <Link
                         to={`/r/${restaurant.slug}`}
                         target="_blank"
-                        className="inline-flex items-center gap-1 text-xs text-slate-400 hover:text-amber-600"
+                        className="inline-flex items-center gap-1 text-xs text-slate-400 hover:text-[#FF5722]"
                       >
                         /r/{restaurant.slug}
                         <ExternalLink size={10} />
@@ -128,12 +130,14 @@ export default function RestaurantTable({
                   >
                     <span
                       className={`h-2 w-2 rounded-full ${
-                        restaurant.is_active ? 'bg-emerald-500' : 'bg-slate-300'
+                        restaurant.is_active ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600'
                       }`}
                     />
                     <span
                       className={`text-xs font-medium ${
-                        restaurant.is_active ? 'text-emerald-600' : 'text-slate-400'
+                        restaurant.is_active
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : 'text-slate-400'
                       }`}
                     >
                       {restaurant.is_active ? 'Active' : 'Suspended'}
@@ -141,14 +145,14 @@ export default function RestaurantTable({
                   </button>
                 </td>
                 <td className="px-4 py-3">
-                  <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-2 py-1 text-xs font-semibold text-amber-700">
+                  <span className="inline-flex items-center gap-1 rounded-md bg-orange-50 px-2 py-1 text-xs font-semibold text-[#FF5722] dark:bg-[#FF5722]/15 dark:text-orange-300">
                     <UtensilsCrossed size={11} /> {restaurant.item_count ?? 0}
                   </span>
                 </td>
                 <td className="px-4 py-3">
                   <DeliveryBadge id={restaurant.delivery_platform_id} />
                 </td>
-                <td className="px-4 py-3 text-xs text-slate-500">
+                <td className="px-4 py-3 text-xs text-slate-500 dark:text-slate-400">
                   {restaurant.merchant_email ?? '—'}
                 </td>
                 <td className="px-4 py-3">
@@ -157,7 +161,7 @@ export default function RestaurantTable({
                       to={`/r/${restaurant.slug}`}
                       target="_blank"
                       title="Preview menu"
-                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-800"
+                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-800 dark:border-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
                     >
                       <Eye size={15} />
                     </Link>
@@ -186,12 +190,14 @@ export default function RestaurantTable({
         {restaurants.map((restaurant) => (
           <div
             key={restaurant.id}
-            className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+            className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
           >
             <div className="flex items-start gap-3">
               <Logo restaurant={restaurant} />
               <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold text-slate-800">{restaurant.name}</p>
+                <p className="truncate font-semibold text-slate-800 dark:text-slate-100">
+                  {restaurant.name}
+                </p>
                 <Link
                   to={`/r/${restaurant.slug}`}
                   target="_blank"
@@ -203,20 +209,20 @@ export default function RestaurantTable({
               <span
                 className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                   restaurant.is_active
-                    ? 'bg-emerald-50 text-emerald-600'
-                    : 'bg-slate-100 text-slate-400'
+                    ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400'
+                    : 'bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-400'
                 }`}
               >
                 {restaurant.is_active ? 'Active' : 'Suspended'}
               </span>
             </div>
 
-            <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-              <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-2 py-1 font-semibold text-amber-700">
+            <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <span className="inline-flex items-center gap-1 rounded-md bg-orange-50 px-2 py-1 font-semibold text-[#FF5722] dark:bg-[#FF5722]/15 dark:text-orange-300">
                 <UtensilsCrossed size={11} /> {restaurant.item_count ?? 0} dishes
               </span>
               {restaurant.delivery_platform_id ? (
-                <span className="rounded-md bg-indigo-50 px-2 py-1 font-mono text-[10px] text-indigo-600">
+                <span className="rounded-md bg-indigo-50 px-2 py-1 font-mono text-[10px] text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-300">
                   {restaurant.delivery_platform_id.slice(0, 8)}…
                 </span>
               ) : null}
@@ -225,7 +231,7 @@ export default function RestaurantTable({
               ) : null}
             </div>
 
-            <div className="mt-3 flex items-center gap-1.5 border-t border-slate-100 pt-3">
+            <div className="mt-3 flex items-center gap-1.5 border-t border-slate-100 pt-3 dark:border-slate-800">
               <ActionIcon title="Edit" onClick={() => onEdit(restaurant)}>
                 <Pencil size={15} />
               </ActionIcon>
@@ -241,7 +247,7 @@ export default function RestaurantTable({
               <Link
                 to={`/r/${restaurant.slug}`}
                 target="_blank"
-                className="ml-auto inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white"
+                className="ml-auto inline-flex items-center gap-1 rounded-lg bg-[#FF5722] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#E64A19]"
               >
                 <Eye size={14} /> Preview
               </Link>

@@ -281,11 +281,11 @@ export default function AdminPage() {
 
         <div className="mt-4">
           {loading ? (
-            <div className="flex items-center justify-center rounded-xl border border-slate-200 bg-white py-20 text-slate-400">
+            <div className="flex items-center justify-center rounded-xl border border-slate-200 bg-white py-20 text-slate-400 dark:border-slate-800 dark:bg-slate-900">
               <Loader2 size={20} className="mr-2 animate-spin" /> Loading restaurants…
             </div>
           ) : error ? (
-            <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-6 text-center text-sm text-red-600">
+            <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-6 text-center text-sm text-red-600 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-400">
               {error}
               <button
                 type="button"
@@ -296,9 +296,11 @@ export default function AdminPage() {
               </button>
             </div>
           ) : filtered.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-16 text-center">
-              <Store size={28} className="mx-auto text-slate-300" />
-              <p className="mt-3 text-sm font-semibold text-slate-600">No restaurants found</p>
+            <div className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-16 text-center dark:border-slate-700 dark:bg-slate-900">
+              <Store size={28} className="mx-auto text-slate-300 dark:text-slate-600" />
+              <p className="mt-3 text-sm font-semibold text-slate-600 dark:text-slate-300">
+                No restaurants found
+              </p>
               <p className="mt-1 text-xs text-slate-400">
                 {restaurants.length === 0
                   ? 'Register your first restaurant to get started.'
