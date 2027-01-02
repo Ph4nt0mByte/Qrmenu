@@ -43,11 +43,21 @@ async function rawToBlob(raw: unknown, fallbackType: string): Promise<Blob> {
   return new Blob([raw as BlobPart], { type: fallbackType });
 }
 
+function hexToRgb(hex: string): [number, number, number] {
+  const clean = hex.replace('#', '');
+  if (clean.length !== 6) return [15, 23, 42];
+  const n = Number.parseInt(clean, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
 export default function QrStudio() {
   const { restaurant } = useAuth();
   const containerRef = useRef<HTMLDivElement>(null);
   const [table, setTable] = useState('');
   const [showLogo, setShowLogo] = useState(true);
+  const [headerColor, setHeaderColor] = useState('#FF5722');
+  const [cardBg, setCardBg] = useState('#FFFFFF');
+  const [textColor, setTextColor] = useState('#0F172A');
   const [exporting, setExporting] = useState<ExportKind>(null);
   const [copied, setCopied] = useState(false);
 
@@ -137,15 +147,19 @@ export default function QrStudio() {
           const x = startX + col * (cardW + gapX);
           const y = startY + row * (cardH + gapY);
 
+          const [bgR, bgG, bgB] = hexToRgb(cardBg);
+          const [hdrR, hdrG, hdrB] = hexToRgb(headerColor);
+          const [txtR, txtG, txtB] = hexToRgb(textColor);
+
           // Card background & dashed cut-out border
-          pdf.setFillColor(255, 255, 255);
+          pdf.setFillColor(bgR, bgG, bgB);
           pdf.setDrawColor(203, 213, 225);
           pdf.setLineDashPattern([1.5, 1.5], 0);
           pdf.roundedRect(x, y, cardW, cardH, 4, 4, 'FD');
           pdf.setLineDashPattern([], 0);
 
-          // Top Cibet orange header band
-          pdf.setFillColor(255, 87, 34); // #FF5722
+          // Top header band
+          pdf.setFillColor(hdrR, hdrG, hdrB);
           pdf.roundedRect(x, y, cardW, 20, 4, 4, 'F');
           pdf.rect(x, y + 14, cardW, 6, 'F');
 
@@ -178,7 +192,7 @@ export default function QrStudio() {
           // Call to action
           pdf.setFont('helvetica', 'bold');
           pdf.setFontSize(10.5);
-          pdf.setTextColor(15, 23, 42);
+          pdf.setTextColor(txtR, txtG, txtB);
           pdf.text('SCAN TO VIEW MENU', x + cardW / 2, y + 86.5, { align: 'center' });
 
           pdf.setFont('helvetica', 'normal');
@@ -271,8 +285,11 @@ export default function QrStudio() {
       <div className="mt-5 grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
           <div className="flex flex-col items-center">
-            <div className="w-full max-w-[320px] overflow-hidden rounded-2xl border border-dashed border-slate-300 bg-white shadow-md">
-              <div className="bg-[#FF5722] px-4 py-3 text-center text-white">
+            <div
+              className="w-full max-w-[320px] overflow-hidden rounded-2xl border border-dashed border-slate-300 shadow-md"
+              style={{ backgroundColor: cardBg }}
+            >
+              <div className="px-4 py-3 text-center text-white" style={{ backgroundColor: headerColor }}>
                 <p className="truncate text-sm font-bold">{restaurant.name}</p>
                 {table.trim() ? (
                   <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-orange-100">
@@ -282,10 +299,13 @@ export default function QrStudio() {
               </div>
 
               <div className="flex flex-col items-center px-5 pb-4 pt-4">
-                <div className="rounded-xl border border-slate-200 p-2">
+                <div className="rounded-xl border border-slate-200 bg-white p-2">
                   <div ref={containerRef} className="flex h-[220px] w-[220px] items-center justify-center" />
                 </div>
-                <p className="mt-3 text-xs font-extrabold tracking-wide text-slate-900">
+                <p
+                  className="mt-3 text-xs font-extrabold tracking-wide"
+                  style={{ color: textColor }}
+                >
                   SCAN TO VIEW MENU
                 </p>
                 <p className="mt-0.5 max-w-full truncate text-[10px] text-slate-500">
@@ -355,6 +375,36 @@ export default function QrStudio() {
                   }`}
                 />
               </button>
+            </label>
+          </div>
+
+          <div className="mt-4 grid grid-cols-3 gap-2.5 rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/60">
+            <label className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">Header</span>
+              <input
+                type="color"
+                value={headerColor}
+                onChange={(e) => setHeaderColor(e.target.value)}
+                className="h-7 w-9 cursor-pointer rounded border border-slate-200 bg-white p-0.5"
+              />
+            </label>
+            <label className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">Card BG</span>
+              <input
+                type="color"
+                value={cardBg}
+                onChange={(e) => setCardBg(e.target.value)}
+                className="h-7 w-9 cursor-pointer rounded border border-slate-200 bg-white p-0.5"
+              />
+            </label>
+            <label className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">Text</span>
+              <input
+                type="color"
+                value={textColor}
+                onChange={(e) => setTextColor(e.target.value)}
+                className="h-7 w-9 cursor-pointer rounded border border-slate-200 bg-white p-0.5"
+              />
             </label>
           </div>
 
